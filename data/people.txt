@@ -1,0 +1,66 @@
+# occupation: o|id|Name|points|skills|start items|description
+o|unemployed|Unemployed|20||tshirt,jeans,shoes|No head start, but room for more traits.
+o|carpenter|Carpenter|14|carpentry:4,strength:1|shirt,overalls,boots,hammer,saw,nails*20|Builds stronger, faster and with less wasted material.
+o|mechanic|Mechanic|15|mechanics:4,electrical:1|workvest,overalls,boots,wrench,screwdriver|Reads an engine by ear and knows every salvage trick.
+o|electrician|Electrician|15|electrical:4,mechanics:1|shirt,jeans,boots,screwdriver,wire*4,electronics*2|Can wire generators without a manual.
+o|doctor|Doctor|13|firstaid:5,cooking:1|scrubs,trousers,shoes,bandage*4,disinfectant,suture|Treats deep wounds safely and spots infection early.
+o|police|Deputy|13|firearms:3,melee:1,fitness:1|policevest,trousers,armyboots,flashlight|Steady aim, slower to panic.
+o|firefighter|Firefighter|11|strength:2,fitness:2,melee:1|turnout,cargo,boots,axe|Strong, fit, and brings an axe.
+o|farmer|Farmer|15|farming:4,animal:3,strength:1|shirt,overalls,boots,cap,seed_potato*6,seed_carrot*6|Knows soil, seasons and livestock.
+o|chef|Chef|16|cooking:4,melee:1|tshirt,trousers,shoes,kitchenknife,salt|Makes ruined ingredients taste like dinner.
+o|ranger|Park Ranger|13|foraging:4,fishing:2,stealth:1,carpentry:1|sweater,cargo,boots,canteen,huntingknife|At home in the woods, light on the feet.
+o|tailor|Tailor|17|tailoring:4|dressshirt,trousers,shoes,needle,thread*6|Turns rags into armour and winter coats.
+o|burglar|Burglar|13|stealth:3,mechanics:1,fitness:1|hoodie,jeans,shoes,crowbar|Quiet, quick with locks, can hotwire cars.
+# trait: t|id|Name|cost (+ costs points, - gives points)|effects|description
+t|strong|Strong|4|strength:3|Hits harder and carries more.
+t|athletic|Athletic|4|fitness:3|Runs further before tiring.
+t|graceful|Graceful|3|noise:-0.3|Footsteps carry less.
+t|keen|Eagle Eyed|3|sight:0.25|Sees further and wider.
+t|brave|Brave|3|panic:-0.45|Slower to panic.
+t|fastlearner|Fast Learner|4|learn:0.35|All skills improve faster.
+t|organized|Organized|3|carry:4|Carries four extra kilograms.
+t|ironbelly|Iron Stomach|2|belly:0.6|Rarely sickened by bad food.
+t|thickskin|Thick Skinned|4|skin:0.18|Scratches and bites break skin less often.
+t|fasthealer|Fast Healer|4|heal:0.5|Wounds close sooner.
+t|lighteater|Light Eater|2|hunger:-0.25|Needs less food.
+t|outdoors|Outdoorsman|2|cold:0.35|Shrugs off wet and cold.
+t|weak|Weak|-3|strength:-2|Low strength.
+t|unfit|Unfit|-3|fitness:-2|Tires quickly.
+t|clumsy|Clumsy|-2|noise:0.35|Noisy footsteps.
+t|shortsighted|Short Sighted|-2|sight:-0.25|Sees less far.
+t|cowardly|Cowardly|-2|panic:0.6|Panics easily.
+t|slowlearner|Slow Learner|-4|learn:-0.3|Skills improve slowly.
+t|smoker|Smoker|-3|smoker:1|Needs cigarettes to stay calm.
+t|heartyeater|Hearty Appetite|-3|hunger:0.4|Needs more food.
+t|highthirst|High Thirst|-3|thirst:0.5|Needs more water.
+t|thinskin|Thin Skinned|-3|skin:-0.2|Wounds happen easily.
+t|sleepy|Sleepyhead|-3|sleep:0.35|Tires sooner, sleeps longer.
+t|slowhealer|Slow Healer|-3|heal:-0.35|Wounds take longer to close.
+t|spar|Boxing club|3|melee:2|Boxing club
+t|hike|Trail legs|2|fitness:1|Trail legs
+t|porter|Warehouse porter|2|strength:1|Warehouse porter
+t|archer|Archery club|4|firearms:2,bow:0.2|Archery club
+t|marksman|Range regular|2|firearms:1|Range regular
+t|silent|Night courier|3|stealth:2|Night courier
+t|wood|Weekend woodworker|3|carpentry:2|Weekend woodworker
+t|fix|Garage tinkerer|3|mechanics:2|Garage tinkerer
+t|volt|Radio hobbyist|3|electrical:2|Radio hobbyist
+t|cook|Home cook|2|cooking:2|Home cook
+t|aid|First responder|3|firstaid:2|First responder
+t|sew|Needlework|2|tailoring:2|Needlework
+t|grow|Allotment gardener|2|farming:2|Allotment gardener
+t|trap|Animal handler|2|animal:2|Animal handler
+t|angler|River regular|2|fishing:2|River regular
+t|herbs|Plant spotter|2|foraging:2|Plant spotter
+t|thrifty|Water saver|2|thirst:-0.22|Water saver
+t|rested|Light sleeper|3|sleep:-0.2|Light sleeper
+t|secondwind|Second wind|3|recovery:0.25|Second wind
+t|quickhands|Quick hands|3|craftspeed:0.15|Quick hands
+t|runner|Distance runner|3|stride:0.18|Distance runner
+t|grip|Steady grip|2|swing:0.18|Steady grip
+t|fletcher|Bow maker|3|carpentry:1,tailoring:1|Bow maker
+t|scout|Vanguard|3|stealth:1,foraging:1|Vanguard
+t|medstudent|Medical student|4|firstaid:3|Medical student
+t|stiff|Stiff joints|-2|swing:-0.2|Stiff joints
+t|winded|Short of breath|-2|recovery:-0.2|Short of breath
+t|fumbler|All thumbs|-2|craftspeed:-0.16|All thumbs

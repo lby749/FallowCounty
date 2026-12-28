@@ -1,0 +1,33 @@
+shader_type sky;
+uniform vec3 solar = vec3(0.5,0.6,0.4);
+uniform float daylight=1.;
+uniform float clouds=.1;
+uniform float haze=0.;
+uniform float dusk=.0;
+uniform float wind_time=0.;
+uniform sampler2D weather_noise : filter_linear_mipmap, repeat_enable;
+void sky(){
+	vec3 ray=normalize(EYEDIR);
+	float h=max(ray.y,0.);
+	float mu=max(dot(ray,normalize(solar)),0.);
+	vec3 horizon=mix(vec3(.57,.78,.98),vec3(1.,.43,.16),dusk*.74);
+	vec3 noon=mix(horizon,vec3(.027,.231,.66),smoothstep(0.,.75,pow(h,.65)));
+	vec3 night=mix(vec3(.016,.025,.065),vec3(.002,.005,.021),h);
+	vec3 base=mix(night,noon,daylight);
+	float grey=clamp(smoothstep(.45,1.,clouds)*.86+haze,0.,1.);
+	vec3 mist=mix(vec3(.012,.018,.042),vec3(.50,.59,.66),daylight);
+	base=mix(base,mist,grey);
+	vec2 plane=ray.xz/(h+.15)*.038+vec2(wind_time*.00037,.137);
+	float n=texture(weather_noise,plane).g*.55+texture(weather_noise,plane*2.35).b*.30+texture(weather_noise,plane*5.4).a*.15;
+	float cut=mix(.585,.325,clouds);
+	float veil=smoothstep(cut-.04,cut+.066,n)*smoothstep(0.,.13,h)*(1.-haze);
+	vec3 suncol=mix(vec3(1.,.904,.674),vec3(1.,.47,.144),dusk);
+	float intensity=daylight*(1.-grey)*(1.-veil*.9);
+	base+=suncol*(.28*pow(mu,14.)+.65*pow(mu,300.)+5.*smoothstep(.99979,.99990,mu))*intensity;
+	vec3 cloudcol=mix(vec3(.63,.73,.86),vec3(1.06,1.03,.96),smoothstep(cut,cut+.15,n));
+	cloudcol*=mix(.048,1.,daylight)*(1.-grey*.38);
+	base=mix(base,cloudcol,veil);
+	float stars=step(.997,fract(sin(dot(floor(ray.xy*650.+ray.z*121.),vec2(13.3,37.1)))*43758.55));
+	base+=vec3(stars*.61*smoothstep(.05,.5,h)*(1.-daylight)*(1.-clouds));
+	COLOR=mix(base,mist,haze);
+}

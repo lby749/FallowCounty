@@ -1,0 +1,14 @@
+# id|Name|model|length m|mass kg|power|top km/h|fuel tank L|trunk L|seats|properties
+car1|Halden Meridian|uc_NormalCar1|4.5|1250|95|150|50|90|4|colors=7a2f2a,39506a,6a6e70,a8a294,3f4a3e,2a2c30
+car2|Halden Pip|uc_NormalCar2|3.8|980|65|130|38|55|4|colors=8a8a84,4a6a7a,9a7a3a,6a3038,56604a
+suv|Corwin Ranger|uc_SUV|4.7|1900|130|145|75|130|5|colors=3a4a3a,5a5e62,7a6a54,2e3a4e
+sport|Ardent GT|uc_SportsCar|4.4|1200|185|210|55|45|2|colors=8a3020,2c2e34,b0a890,3a4a6a
+taxi|Creek Cab|uc_Taxi|4.6|1300|95|150|50|90|4|colors=b8943a
+cop|Sheriff Cruiser|uc_Cop|4.7|1450|150|185|65|90|4|siren=1;decal=1
+pickup|Bascom Hauler|zk_VehiclePickup|5.2|1850|140|145|80|220|2|colors=4a6070,7a4a34,6a6a60,8a8474;tow=1
+camper|Wayfarer Camper|zk_VehicleTruck|6.0|3200|140|115|110|420|4|decal=1;bed=1
+van|Dray Van|pt_Ambulance|5.4|2100|110|130|70|380|2|colors=6a6e74,8a8478,4e5a66
+ambulance|County Ambulance|pt_Ambulance|5.6|2600|140|140|90|300|3|colors=c0beb6;siren=1
+bus|School Bus|pt_SchoolBus|8.6|6800|170|95|160|300|6|colors=b08a2a
+firetruck|Engine No. 2|kc_firetruck|5.7|9000|260|110|200|400|4|decal=1;siren=1
+tractor|Field Tractor|kc_tractor|3.6|2600|80|35|60|20|1|decal=1;tow=1

@@ -1,0 +1,42 @@
+# id|Name|group|seconds|skill:level|tools|materials|kind: edge/floor/roof/obj|target|xp|hp
+wall_wood|Wooden Wall|Structure|7|carpentry:1|hammer|plank*4,nails*8|edge|1:0|14|450
+wall_block|Block Wall|Structure|11|carpentry:4|shovel|cinder*4,cement*1|edge|1:1|28|1400
+wall_metal|Metal Wall|Structure|9|mechanics:3|torch|sheetmetal*3,scrapmetal*2|edge|1:2|24|1100
+doorframe|Wooden Door|Structure|8|carpentry:2|hammer|plank*4,nails*8,screws*4|edge|2:0|20|220
+window|Window Frame|Structure|8|carpentry:3|hammer|plank*4,nails*8,jar*2|edge|3:0|20|40
+garagedoor|Roller Door|Structure|12|mechanics:3|wrench|sheetmetal*3,pipes*2,screws*10|edge|7:0|28|600
+fence_low|Low Fence|Structure|4|carpentry:0|hammer|plank*2,nails*4|edge|5:0|6|120
+fence_high|High Fence|Structure|6|carpentry:1|hammer|plank*3,nails*6|edge|4:0|10|300
+gate|Wooden Gate|Structure|7|carpentry:2|hammer|plank*3,nails*6,screws*4|edge|8:0|16|200
+floor|Wooden Floor|Structure|4|carpentry:1|hammer|plank*2,nails*4|floor|9|8|0
+floor_c|Concrete Floor|Structure|5|carpentry:3|shovel|cement*1,stone*2|floor|8|10|0
+roof|Roof Panel|Structure|5|carpentry:2|hammer|plank*2,nails*4|roof|0|10|0
+crate|Storage Crate|Furniture|6|carpentry:0|hammer,saw|plank*4,nails*8|obj|crate|10|0
+workbench|Workbench|Furniture|10|carpentry:2|hammer,saw|plank*6,nails*12,screws*8|obj|workbench|24|0
+table|Table|Furniture|7|carpentry:1|hammer,saw|plank*4,nails*8|obj|table|12|0
+chair|Chair|Furniture|5|carpentry:1|hammer,saw|plank*2,nails*6|obj|chair|8|0
+bed_single|Simple Bed|Furniture|10|carpentry:2|hammer,saw|plank*4,nails*8,rag*6|obj|bed_single|20|0
+bookshelf|Bookshelf|Furniture|7|carpentry:2|hammer,saw|plank*4,nails*8|obj|bookshelf|14|0
+metalshelf|Metal Shelving|Furniture|7|mechanics:1|screwdriver|scrapmetal*4,screws*8|obj|metalshelf|12|0
+rug|Rug|Furniture|2|tailoring:1|needle|rag*8,thread*2|obj|rug|8|0
+planter|Garden Plot|Farming|4|farming:0|shovel|-|obj|planter|3|0
+trap|Snare Trap|Farming|4|foraging:1|-|rope*1,branch/plank*1|obj|trap|8|0
+coop|Animal Coop|Farming|16|carpentry:3|hammer,saw|plank*10,nails*24,wire*2|obj|coop|34|0
+trough|Feeding Trough|Farming|6|carpentry:1|hammer,saw|plank*4,nails*8|obj|trough|10|0
+smoker|Smokehouse|Farming|12|carpentry:3|hammer,saw|plank*6,nails*12,sheetmetal*1|obj|smoker|24|0
+collector|Rain Collector|Water|7|carpentry:2|hammer|plank*4,nails*8,tarp*1|obj|collector|18|0
+collector_l|Large Rain Collector|Water|12|carpentry:4|hammer|plank*8,nails*16,tarp*2|obj|collector_l|30|0
+waterfilter|Water Filter|Water|10|mechanics:2|wrench|pipes*2,charcoal*4,jar*2,sheetmetal*1|obj|waterfilter|24|0
+waterpump|Hand Pump|Water|20|mechanics:4|wrench,shovel|pipes*5,pumpseal*2,scrapmetal*4|obj|waterpump|50|0
+kitchensink|Plumbed Sink|Water|10|mechanics:2|wrench|pipes*2,sheetmetal*1,screws*6|obj|kitchensink|20|0
+campfire|Campfire|Heat|3|foraging:0|-|stone*4,twigs*4|obj|campfire|4|0
+woodstove|Wood Stove|Heat|14|mechanics:2|torch|sheetmetal*4,pipes*2,scrapmetal*3|obj|woodstove|34|0
+lampbuilt|Wired Lamp|Power|5|electrical:1|screwdriver|electronics*1,wire*2|obj|lampbuilt|12|0
+floodlight|Flood Light|Power|8|electrical:3|screwdriver|electronics*3,wire*4,pipes*1|obj|floodlight|22|0
+batterybank|Battery Bank|Power|14|electrical:4|screwdriver,wrench|carbattery*3,wire*6,sheetmetal*1|obj|batterybank|40|0
+solar|Solar Array|Power|16|electrical:5|screwdriver|electronics*8,wire*6,sheetmetal*2|obj|solar|50|0
+windturbine|Wind Turbine|Power|24|electrical:5|wrench,hammer|turbine*3,enginepart*1,wire*8,plank*8,nails*20|obj|windturbine|70|0
+radiobase|HAM Radio|Power|10|electrical:3|screwdriver|radio*1,electronics*4,wire*4|obj|radiobase|28|0
+sandbag|Barricade|Defence|5|carpentry:1|hammer|plank*2,scrapmetal*1,nails*6|obj|sandbag|8|0
+signpost|Settlement Board|Settlement|6|carpentry:1|hammer|plank*3,nails*6|obj|signpost|14|0
+range|Practice Target|Defence|4|carpentry:0|-|branch/plank*1,twigs*2,rag*2|obj|archery_target|8|0

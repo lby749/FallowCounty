@@ -1,0 +1,229 @@
+# id|Name|category|kg|litres|model|properties
+beans|Canned Beans|food|0.5|0.5|qs_Can_Red|h=34;c=480;can=1;d=9999;ing=1;p=22
+soup|Canned Soup|food|0.5|0.5|qs_Can_Closed|h=28;c=300;t=14;can=1;d=9999;ing=1;p=9
+tuna|Canned Tuna|food|0.3|0.3|fd_can-small|h=20;c=260;can=1;d=9999;ing=1;p=30
+corncan|Canned Corn|food|0.5|0.5|qs_Can_Closed|h=26;c=310;can=1;d=9999;ing=1;v=8;tint=caa63c
+dogfood|Dog Food|food|0.5|0.5|qs_Can_Red|h=26;c=340;can=1;d=9999;p=20;mood=-14
+peaches|Canned Peaches|food|0.5|0.5|qs_Can_Closed|h=22;c=290;t=16;can=1;d=9999;v=16;mood=6;tint=d08a4a
+crackers|Crackers|food|0.3|0.6|fd_bag-flat|h=14;c=380;d=240;t=-6;mood=2
+chips|Potato Chips|food|0.2|0.8|fd_bag|h=12;c=520;d=200;t=-8;mood=8
+chocolate|Chocolate Bar|food|0.1|0.1|fd_candy-bar|h=9;c=460;d=300;mood=14
+cereal|Cereal|food|0.4|1.2|fd_carton|h=26;c=720;d=200;ing=1
+rice|Rice|food|1|1|fd_bag-flat|h=30;c=1500;d=9999;raw=1
+pasta|Pasta|food|0.5|0.8|fd_carton-small|h=30;c=1300;d=9999;raw=1
+flour|Flour|food|1|1|fd_bag|h=8;c=1200;d=400;raw=1
+sugar|Sugar|food|0.5|0.5|fd_bag-flat|h=4;c=900;d=9999
+salt|Salt|food|0.3|0.2|fd_shaker-salt|h=0;c=0;d=9999;t=-10
+oil|Cooking Oil|food|0.9|1|fd_bottle-oil|h=2;c=1800;d=600
+vinegar|Vinegar|food|0.9|1|fd_bottle-musterd|h=0;c=10;d=9999
+peanutbutter|Peanut Butter|food|0.4|0.4|fd_peanut-butter|h=26;c=1500;d=400;p=30;mood=6
+bread|Bread|food|0.5|1.5|fd_loaf|h=24;c=640;d=5;ing=1
+cheese|Cheese|food|0.4|0.4|fd_cheese|h=20;c=800;d=14;p=25;ing=1
+eggs|Eggs|food|0.4|0.6|fd_egg|h=14;c=280;d=20;raw=1;dang=.2;p=24;ing=1;cooks=egg_c
+milk|Milk|food|1|1|fd_carton|h=10;c=600;t=30;d=6;p=30
+butter|Butter|food|0.25|0.3|fd_cheese-cut|h=6;c=1700;d=30
+steak|Raw Beef|food|0.5|0.5|fd_meat-raw|h=28;c=620;d=3;raw=1;dang=.45;p=60;ing=1;cooks=steak_c;meat=1
+chicken|Raw Chicken|food|0.5|0.5|fd_turkey|h=26;c=460;d=2.5;raw=1;dang=.6;p=55;ing=1;cooks=chicken_c;meat=1
+bacon|Bacon|food|0.3|0.3|fd_bacon-raw|h=18;c=760;d=6;raw=1;dang=.4;p=24;ing=1;cooks=bacon_c;meat=1
+fishraw|Raw Fish|food|0.7|0.7|fd_fish|h=22;c=380;d=2;raw=1;dang=.3;p=50;ing=1;cooks=fish_c
+game|Raw Game Meat|food|0.8|0.8|fd_meat-ribs|h=26;c=480;d=2.5;raw=1;dang=.5;p=52;ing=1;cooks=game_c;meat=1
+apple|Apple|food|0.2|0.3|fd_apple|h=10;c=90;t=8;d=18;v=10;fruit=1;mood=2
+banana|Banana|food|0.2|0.3|fd_banana|h=11;c=110;d=6;v=8;fruit=1;mood=2
+orange|Orange|food|0.2|0.3|fd_orange|h=9;c=70;t=12;d=16;v=22;fruit=1;mood=2
+berries|Wild Berries|food|0.2|0.3|fd_grapes|h=8;c=60;t=7;d=5;v=16;fruit=1
+mushroom|Wild Mushrooms|food|0.2|0.3|fd_mushroom|h=8;c=40;d=5;dang=.14;v=4;ing=1;veg=1
+tomato|Tomato|food|0.2|0.3|fd_tomato|h=9;c=40;t=8;d=9;v=14;ing=1;veg=1
+potato|Potato|food|0.3|0.3|cp_Beet_Crop|h=14;c=220;d=45;raw=1;ing=1;v=6;veg=1;tint=a07c4c;cooks=potato_c
+carrot|Carrot|food|0.2|0.3|fd_carrot|h=10;c=60;d=24;v=18;ing=1;veg=1
+cabbage|Cabbage|food|0.9|1.4|fd_cabbage|h=16;c=120;t=8;d=18;v=20;ing=1;veg=1
+corn|Corn|food|0.3|0.5|fd_corn|h=14;c=160;d=10;v=6;ing=1;veg=1
+pumpkin|Pumpkin|food|2|3|fd_pumpkin-basic|h=30;c=260;d=70;v=14;ing=1;veg=1
+wheat|Wheat Sheaf|food|0.4|1|cp_Wheat_Crop|h=0;c=0;d=300
+onion|Onion|food|0.2|0.2|fd_onion|h=6;c=40;d=40;v=5;ing=1;veg=1
+steak_c|Cooked Beef|food|0.45|0.5|fd_meat-cooked|h=38;c=640;d=4;p=62;mood=8;ing=1
+chicken_c|Roast Chicken|food|0.45|0.5|fd_turkey|h=36;c=470;d=4;p=58;mood=8;ing=1;tint=9a6238
+bacon_c|Fried Bacon|food|0.2|0.3|fd_bacon|h=22;c=720;d=8;p=26;mood=10;ing=1
+fish_c|Grilled Fish|food|0.6|0.7|fd_fish-bones|h=32;c=400;d=3;p=52;mood=6;ing=1
+game_c|Roast Game|food|0.7|0.8|fd_whole-ham|h=36;c=500;d=4;p=54;mood=6;ing=1
+egg_c|Fried Eggs|food|0.35|0.4|fd_egg-cooked|h=20;c=300;d=2;p=25;mood=4
+potato_c|Baked Potatoes|food|0.3|0.3|fd_loaf-round|h=22;c=240;d=4;v=5;mood=4;ing=1
+stew|Hearty Stew|food|1.2|1.5|fd_pot-stew|h=62;c=950;t=22;d=4;p=40;v=22;mood=16
+soup_h|Vegetable Soup|food|1|1.2|fd_bowl-soup|h=40;c=420;t=30;d=4;v=30;mood=12
+pasta_c|Cooked Pasta|food|0.8|1|fd_bowl|h=48;c=1300;d=3;mood=8
+rice_c|Cooked Rice|food|0.8|1|fd_rice-ball|h=44;c=1400;d=3;mood=4
+breadhome|Homemade Bread|food|0.6|1.5|fd_loaf-round|h=30;c=900;d=6;mood=10;ing=1
+pie|Fruit Pie|food|0.8|1|fd_pie|h=42;c=1200;d=4;v=12;mood=22
+salad|Garden Salad|food|0.5|0.8|fd_salad|h=26;c=180;t=14;d=2;v=34;mood=8
+jerky|Dried Meat|food|0.2|0.2|fd_meat-sausage|h=20;c=420;d=180;p=50;t=-6
+pickles|Pickled Vegetables|food|0.6|0.7|fd_honey|h=20;c=110;d=400;v=16;t=-4;tint=5f7a3a
+jam|Berry Preserve|food|0.5|0.5|fd_honey|h=16;c=700;d=400;v=8;mood=10;tint=7a2434
+soda|Soda|food|0.35|0.35|fd_soda-can|h=2;t=22;c=150;d=9999;mood=6;drink=1
+juice|Orange Juice|food|1|1|fd_carton|h=4;t=40;c=420;d=14;v=30;mood=4;drink=1
+beer|Beer|food|0.35|0.35|ks_bottle|h=2;t=12;c=150;d=9999;mood=10;calm=12;drink=1
+whiskey|Whiskey|food|0.8|0.8|ks_bottle-large|h=1;t=4;c=1600;d=9999;mood=14;calm=40;disinf=1;drink=1;tint=8a5a2a
+coffee|Instant Coffee|food|0.2|0.3|fd_cup-coffee|h=0;t=4;c=5;d=9999;wake=22;mood=4;drink=1
+tea|Herbal Tea|food|0.4|0.4|fd_cup-tea|h=0;t=26;c=5;d=2;mood=12;calm=18;warm=1;drink=1
+waterbottle|Water Bottle|water|0.1|0.7|qs_WaterBottle_3|cap=0.7
+canteen|Canteen|water|0.2|1.2|qs_WaterBottle_1|cap=1.2;tint=5a6248
+jug|Water Jug|water|0.4|5|ks_bottle-large|cap=5;tint=7f97a4
+bucket|Bucket|water|0.8|8|ks_bucket|cap=8;tags=bucket
+cookpot|Cooking Pot|water|1|3|qs_Pot|cap=3;tags=pot;boil=1
+wateringcan|Watering Can|water|0.6|4|ks_bucket|cap=6;tags=watering;tint=4e6e58
+kitchenknife|Kitchen Knife|melee|0.3|0.3|qs_Knife|dmg=26;rng=1.15;cd=.62;dur=38;crit=.16;kind=blade;tags=knife;hold=y;fit=.32
+huntingknife|Hunting Knife|melee|0.3|0.3|zk_Knife|dmg=36;rng=1.15;cd=.6;dur=90;crit=.22;kind=blade;tags=knife;fit=.4
+hammer|Hammer|melee|0.9|0.6|ks_tool-hammer|dmg=32;rng=1.2;cd=.8;dur=110;crit=.1;kind=blunt;kb=.5;tags=hammer;hold=y;fit=.4;tint=6a5a4a
+ballbat|Baseball Bat|melee|1|2.2|zk_WoodenBatBarbed|dmg=46;rng=1.7;cd=1.0;dur=80;crit=.09;kind=blunt;kb=1.1;hands=2;fit=.95
+nailbat|Nailed Bat|melee|1.2|2.4|zk_WoodenBatSaw|dmg=60;rng=1.7;cd=1.05;dur=60;crit=.13;kind=blunt;kb=1;hands=2;fit=1
+crowbar|Crowbar|melee|1.6|1.5|zk_Spear|dmg=44;rng=1.55;cd=.95;dur=340;crit=.09;kind=blunt;kb=.9;tags=crowbar;fit=.8;tint=4a3a38
+axe|Fire Axe|melee|2.5|3|zk_Axe|dmg=88;rng=1.7;cd=1.2;dur=120;crit=.18;kind=blade;kb=1;hands=2;tags=axe,chop;fit=1
+hatchet|Hand Axe|melee|1.2|1.2|qs_Axe_Small|dmg=58;rng=1.35;cd=.9;dur=90;crit=.14;kind=blade;kb=.6;tags=axe,chop;hold=y;fit=.5
+pan|Frying Pan|melee|1.2|1.4|qs_Pan|dmg=30;rng=1.25;cd=.9;dur=130;crit=.05;kind=blunt;kb=.8;tags=pan;fit=.5
+pipe|Metal Pipe|melee|1.7|1.5|zk_Spear|dmg=42;rng=1.5;cd=1;dur=170;crit=.07;kind=blunt;kb=.9;fit=.85;tint=6a6e72
+shovel|Shovel|melee|2|3.5|qs_Shovel|dmg=50;rng=1.75;cd=1.2;dur=90;crit=.08;kind=blunt;kb=1.2;hands=2;tags=shovel;hold=y;fit=1.2
+spear|Crafted Spear|melee|1|2.2|zk_Spear|dmg=58;rng=2.3;cd=1.1;dur=22;crit=.2;kind=pierce;kb=.5;hands=2;fit=1.7
+branch|Sturdy Branch|melee|0.8|1.2|ks_resource-wood|dmg=22;rng=1.4;cd=.95;dur=16;crit=.03;kind=blunt;kb=.7;fuel=30;hold=x;fit=.8
+fishingrod|Fishing Rod|melee|0.8|2|zk_Spear|dmg=12;rng=1.8;cd=1;dur=60;crit=0;kind=blunt;tags=rod;tint=3c5a4a;fit=1.7
+hoe|Garden Hoe|melee|1.4|2.4|ks_tool-hoe|dmg=36;rng=1.6;cd=1.15;dur=70;crit=.06;kind=blunt;hands=2;tags=hoe,shovel;hold=y;fit=1.2
+pistol|M9 Pistol|gun|1|0.7|qs_Pistol_1|dmg=62;rng=15;cd=.4;dur=300;ammo=ammo9;mag=15;noise=52;rld=2.2;snd=pistol;hold=x;fit=.26
+revolver|Revolver|gun|1.1|0.7|qs_Revolver_1|dmg=78;rng=14;cd=.62;dur=420;ammo=ammo9;mag=6;noise=56;rld=3.4;snd=pistol;hold=x;fit=.3
+shotgun|Pump Shotgun|gun|3.4|4|qs_Shotgun_1|dmg=54;rng=11;cd=1.05;dur=260;ammo=shells;mag=6;noise=74;rld=4;pel=6;hands=2;snd=shotgun;hold=x;fit=1.05
+rifle|Hunting Rifle|gun|3.8|4|fc_rifle|dmg=165;rng=26;cd=1.5;dur=300;ammo=ammo308;mag=5;noise=82;rld=3.2;hands=2;snd=rifle;hold=x;fit=1.15
+flake|Chipped Stone Knife|melee|0.32|0.4|qs_Knife|dmg=21;rng=1.0;cd=.58;dur=16;crit=.16;kind=blade;tags=knife;hold=y;fit=.28;tint=82725c
+grip|Wrapped Grip|mat|0.16|0.15|fc_grip|stack=1;fit=.16;tint=b49772
+bowstring|Braided Bowstring|mat|0.09|0.1|fc_string|stack=1;fit=.18;tint=d4b97f
+club|Bound Cudgel|melee|1|1.5|fc_club|dmg=35;rng=1.52;cd=.78;dur=65;crit=.06;kind=blunt;kb=1.28;hands=2;fit=.86
+cleaver|Riveted Cleaver|melee|1.25|1.2|qs_Axe_Small|dmg=67;rng=1.43;cd=.84;dur=90;crit=.15;kind=blade;kb=.63;tags=chop;hold=y;fit=.56;tint=727875
+lance|Steel Tipped Spear|melee|1.55|2.3|zk_Spear|dmg=80;rng=2.55;cd=1.04;dur=86;crit=.18;kind=pierce;kb=.64;hands=2;fit=1.9;tint=a0a8a4
+maul|Weighted Pipe|melee|2.05|2.2|zk_WoodenBatSaw|dmg=67;rng=1.68;cd=1.23;dur=136;crit=.065;kind=blunt;kb=1.65;hands=2;fit=1.05;tint=666f73
+shortbow|Field Bow|gun|0.72|1.8|fc_bow|dmg=74;rng=14;cd=.47;dur=90;ammo=arrow;mag=1;noise=4;draw=.88;bow=1;hands=2;hold=y;fit=1.22
+longbow|Laminated Hunting Bow|gun|1.2|2.2|fc_longbow|dmg=109;rng=22;cd=.54;dur=164;ammo=arrow;mag=1;noise=5;draw=1.06;bow=1;hands=2;hold=y;fit=1.56
+arrow|Wooden Arrow|ammo|0.035|0.06|fc_arrow|stack=1;fit=.74
+broadhead|Steel Arrow|ammo|0.058|0.06|fc_broad|stack=1;fit=.78
+ammo9|9mm Rounds|ammo|0.01|0.01|wp_ammo_uzi|stack=1;fit=.12
+shells|Shotgun Shells|ammo|0.04|0.03|wp_ammo_shotgun|stack=1;fit=.12
+ammo308|.308 Rounds|ammo|0.02|0.02|wp_ammo_sniper|stack=1;fit=.12
+bandage|Bandage|med|0.05|0.1|qs_Bandages|bandage=1;stack=1;fit=.14
+rag|Ripped Cloth|med|0.05|0.1|qi_Bathroom_Towel|bandage=.55;stack=1;fit=.2;tags=cloth;fuel=4
+disinfectant|Disinfectant|med|0.3|0.3|ks_bottle|disinf=1;uses=8;tint=5c8a9a
+antibiotics|Antibiotics|med|0.05|0.1|fd_can-small|antib=1;uses=4;tint=b07a3a
+painkillers|Painkillers|med|0.05|0.1|fd_can-small|pain=1;uses=6;tint=b0b0b8
+sedatives|Beta Blockers|med|0.05|0.1|fd_can-small|calm=60;uses=5;tint=6a86a8
+vitamins|Vitamins|med|0.05|0.1|fd_can-small|vit=60;uses=10;tint=8aa05a
+splint|Splint|med|0.4|0.6|ks_resource-planks|splint=1;fit=.4
+suture|Suture Kit|med|0.1|0.1|qs_FirstAidKit_Hard|suture=1;uses=4;fit=.2
+firstaidkit|First Aid Kit|bag|0.6|1.4|qs_FirstAidKit|cap=4;red=.2;fit=.34
+herbs|Medicinal Herbs|med|0.05|0.1|ks_grass|poultice=1;bandage=.7;stack=1;fit=.2
+saw|Hand Saw|tool|0.8|1.4|wp_knife_sharp|tags=saw;dur=80;fit=.5
+screwdriver|Screwdriver|tool|0.2|0.2|wp_knifeRound_sharp|tags=screwdriver;dur=140;fit=.24;tint=a04a32
+wrench|Wrench|tool|0.9|0.6|ks_tool-hoe-upgraded|tags=wrench;dur=300;fit=.32;tint=8a8f96
+lugwrench|Jack and Lug Wrench|tool|2.6|2.5|ks_tool-pickaxe-upgraded|tags=jack;dur=300;fit=.5;tint=70747a
+canopener|Can Opener|tool|0.2|0.2|fd_pizza-cutter|tags=canopener;dur=500;fit=.18
+needle|Sewing Kit|tool|0.1|0.1|fd_can-small|tags=needle;dur=120;tint=9a4a5a
+lighter|Lighter|tool|0.05|0.05|qs_Match_Fire|tags=fire;dur=80;fit=.12
+matches|Matches|tool|0.05|0.05|qs_Matchbox|tags=fire;dur=24;fit=.12
+flashlight|Flashlight|light|0.4|0.4|qs_Torch|batt=1;lum=1;fit=.26
+lantern|Battery Lantern|light|0.8|1.2|qi_Light_Small|batt=1;lum=.8;area=1;fit=.24;tint=c0b080
+battery|Batteries|part|0.1|0.05|qs_Battery_Small|stack=1;fit=.12
+radio|Portable Radio|light|1|1.4|qs_Radio|batt=1;radio=1;fit=.3
+propane|Propane Torch|tool|1.2|1.4|qs_FlareGun|tags=torch;dur=30;fit=.34
+gascan|Gas Can|part|1|10|qs_GasCan|gas=10;tags=gascan;fit=.42
+watch|Wrist Watch|tool|0.05|0.05|qs_Compass_Closed|tags=watch;fit=.12
+map|Town Map|book|0.05|0.1|fd_plate-rectangle|map=1;fit=.26
+plank|Wooden Plank|mat|1.8|3|ks_resource-planks|stack=1;fuel=60;fit=.8;tint=8e6d48
+log|Log|mat|5|10|qs_WoodLog|stack=1;fuel=240;fit=.95
+nails|Nails|mat|0.005|0.005|kc_debris-nut|stack=1;fit=.1;tint=8a8a90
+screws|Screws|mat|0.005|0.005|kc_debris-bolt|stack=1;fit=.1;tint=8a8a90
+sheetmetal|Sheet Metal|mat|3|4|ks_metal-panel|stack=1;fit=.6;tint=8a9096
+scrapmetal|Scrap Metal|mat|0.6|0.6|kc_debris-plate-small-a|stack=1;fit=.24;tint=7d7f82
+pipes|Metal Pipes|mat|1.2|1.5|zk_Pipes|stack=1;fit=.7
+wire|Electrical Wire|mat|0.2|0.2|qi_Bathroom_ToiletPaper|stack=1;fit=.2;tint=9a5030
+electronics|Electronics Scrap|mat|0.2|0.2|kf_computerKeyboard|stack=1;fit=.24;tint=3f5f4a
+rope|Rope|mat|0.4|0.6|qi_Bathroom_ToiletPaper|stack=1;fit=.24;tint=b09468
+ducttape|Duct Tape|mat|0.2|0.2|qi_Bathroom_ToiletPaper|stack=1;fit=.16;tint=8d9196
+glue|Wood Glue|mat|0.3|0.3|fd_bottle-ketchup|stack=1;tint=c0a050
+thread|Thread|mat|0.02|0.02|qi_Bathroom_ToiletPaper|stack=1;fit=.1
+stone|Stone|mat|1|0.6|ks_resource-stone|stack=1;fit=.2;tint=8c8a86
+twigs|Twigs|mat|0.2|0.4|ks_resource-wood|stack=1;fuel=14;fit=.3
+cinder|Cinder Block|mat|8|7|zk_CinderBlock|stack=1;fit=.42
+cement|Bag of Cement|mat|6|6|fd_bag-flat|stack=1;fit=.5;tint=9a9a96
+tarp|Tarp|mat|0.8|1|qi_Carpet_1|stack=1;fit=.4;tint=3f5f7a
+leather|Leather Strips|mat|0.2|0.2|qi_Bathroom_Towel|stack=1;fit=.2;tint=5a3c26
+charcoal|Charcoal|mat|0.4|0.4|ks_rock-a|stack=1;fuel=120;fit=.2;tint=2c2a2a
+jar|Glass Jar|mat|0.3|0.6|fd_glass|stack=1;fit=.14
+carbattery|Car Battery|part|9|7|ks_box|part=battery;fit=.3;tint=3a3d42
+tire|Tire|part|9|30|zk_Wheel|part=tires;fit=.6
+enginepart|Engine Parts|part|4|3|kc_debris-drivetrain|part=engine;fit=.4
+brakes|Brake Set|part|2.5|2|zk_Wheel|part=brakes;fit=.3;tint=8a7468
+turbine|Turbine Blades|part|5|12|kf_ceilingFan|stack=1;fit=.8
+transformer|Transformer Coil|part|8|8|ks_barrel|stack=1;fit=.5;tint=8a5a38
+fusebox|Breaker Set|part|1.5|2|kf_bathroomCabinet|stack=1;fit=.3;tint=70757a
+pumpseal|Pump Seals|part|0.6|0.6|zk_Wheel|stack=1;fit=.2;tint=30506a
+seed_tomato|Tomato Seeds|seed|0.02|0.02|fd_carton-small|seed=tomato;stack=1;fit=.14;tint=a04a3a
+seed_potato|Seed Potatoes|seed|0.05|0.05|fd_carton-small|seed=potato;stack=1;fit=.14;tint=a07c4c
+seed_carrot|Carrot Seeds|seed|0.02|0.02|fd_carton-small|seed=carrot;stack=1;fit=.14;tint=c07a34
+seed_cabbage|Cabbage Seeds|seed|0.02|0.02|fd_carton-small|seed=cabbage;stack=1;fit=.14;tint=5c8a4a
+seed_corn|Corn Seeds|seed|0.02|0.02|fd_carton-small|seed=corn;stack=1;fit=.14;tint=c8a840
+seed_pumpkin|Pumpkin Seeds|seed|0.02|0.02|fd_carton-small|seed=pumpkin;stack=1;fit=.14;tint=b8682a
+seed_wheat|Wheat Seeds|seed|0.02|0.02|fd_carton-small|seed=wheat;stack=1;fit=.14;tint=b8a060
+fertilizer|Fertilizer|mat|0.4|0.6|fd_bag|stack=1;fit=.4;tint=5a6a44
+animalfeed|Animal Feed|mat|0.5|1|fd_bag|stack=1;fit=.5;tint=a08a58
+bait|Fishing Bait|mat|0.05|0.05|fd_can-small|stack=1;tint=6a4a3a
+soap|Soap|tool|0.15|0.1|fd_cheese-cut|tags=soap;dur=20;fit=.14;tint=a8b4b8
+towel|Towel|tool|0.4|1|qi_Bathroom_Towel|tags=towel;fit=.4
+cigarettes|Cigarettes|misc|0.05|0.05|qs_Matchbox|smoke=1;calm=16;uses=20;fit=.12;tint=a03a34
+novel|Paperback Novel|book|0.3|0.4|kf_books|read=1;mood=18;fit=.2
+magazine|Magazine|book|0.1|0.1|fd_plate-rectangle|read=1;mood=9;fit=.2;tint=6a7ea0
+toy|Stuffed Bear|misc|0.3|1|kf_bear|fit=.3
+cash|Old Banknotes|misc|0.01|0.01|fd_plate-rectangle|stack=1;fit=.16;tint=5a7a5a;fuel=1
+hen|Live Hen|misc|1.6|6|fd_turkey|fit=.3;tint=b8a890
+photo|Family Photo|note|0.05|0.05|fd_plate-rectangle|note=1;fit=.16
+note|Handwritten Note|note|0.01|0.01|fd_plate-rectangle|note=1;fit=.18
+bk_carp1|Carpentry for Beginners|book|0.5|0.5|kf_books|skill=carpentry;lo=0;hi=3;tint=8a5a3a;fit=.2
+bk_carp2|Advanced Framing|book|0.5|0.5|kf_books|skill=carpentry;lo=3;hi=7;tint=6a4428;fit=.2
+bk_mech1|Auto Repair Basics|book|0.5|0.5|kf_books|skill=mechanics;lo=0;hi=3;tint=5a6a8a;fit=.2
+bk_mech2|Engine Rebuilding|book|0.5|0.5|kf_books|skill=mechanics;lo=3;hi=7;tint=3a4a6a;fit=.2
+bk_elec1|Home Wiring|book|0.5|0.5|kf_books|skill=electrical;lo=0;hi=3;tint=a08a3a;fit=.2
+bk_elec2|Power Systems|book|0.5|0.5|kf_books|skill=electrical;lo=3;hi=7;tint=7a6a2a;fit=.2
+bk_cook|Home Preserving|book|0.5|0.5|kf_books|skill=cooking;lo=0;hi=5;tint=9a4a4a;fit=.2
+bk_farm|The Smallholder|book|0.5|0.5|kf_books|skill=farming;lo=0;hi=5;tint=5a7a3a;fit=.2
+bk_aid|Field Medicine|book|0.5|0.5|kf_books|skill=firstaid;lo=0;hi=5;tint=a0a0a0;fit=.2
+bk_tail|Pattern and Stitch|book|0.5|0.5|kf_books|skill=tailoring;lo=0;hi=5;tint=7a4a7a;fit=.2
+bk_fish|Angler's Companion|book|0.5|0.5|kf_books|skill=fishing;lo=0;hi=5;tint=3a6a7a;fit=.2
+bk_forage|Wild Plants of the Valley|book|0.5|0.5|kf_books|skill=foraging;lo=0;hi=5;tint=4a6a4a;fit=.2
+bk_gen|Generator Manual|book|0.2|0.2|kf_books|recipe=generator;tint=c08a3a;fit=.2
+generator_i|Portable Generator|part|22|40|kc_box|place=generator;tint=8a4a30;fit=.7
+bedroll_i|Sleeping Bag|misc|1.4|8|ks_bedroll-packed|place=bedroll;fit=.5;tint=4a5a48
+tshirt|T-Shirt|cloth|0.2|0.8|qi_Bathroom_Towel|slot=top;ins=.06;mesh=casual2,casual;tint=6f7a80
+sweater|Wool Sweater|cloth|0.5|1.6|qi_Bathroom_Towel|slot=top;ins=.24;mesh=casual,adventurer;tint=5f4a3a;prot=.03
+shirt|Flannel Shirt|cloth|0.3|1|qi_Bathroom_Towel|slot=top;ins=.12;mesh=farmer,worker;tint=6a3a34;prot=.02
+dressshirt|Suit Jacket|cloth|0.9|2|qi_Bathroom_Towel|slot=top;ins=.16;mesh=suit,suit;tint=2c3038
+hoodie|Hoodie|cloth|0.5|1.5|qi_Bathroom_Towel|slot=top;ins=.2;mesh=casual,casual;tint=3d4550;prot=.02
+workvest|Hi-Vis Work Gear|cloth|0.5|1.4|qi_Bathroom_Towel|slot=top;ins=.14;mesh=worker,worker;prot=.05;tint=9a7a2c
+leatherjacket|Leather Jacket|cloth|1.6|2.5|qi_Bathroom_Towel|slot=top;ins=.26;mesh=punk,punk;tint=1e1a18;prot=.32;rain=.4
+winterjacket|Winter Parka|cloth|1.4|4|qi_Bathroom_Towel|slot=top;ins=.55;mesh=adventurer,adventurer;tint=3c4a3a;prot=.14;rain=.6
+raincoat|Rain Jacket|cloth|0.6|1.4|qi_Bathroom_Towel|slot=top;ins=.12;mesh=beach,adventurer;tint=9a8a3c;prot=.04;rain=.95
+policevest|Ballistic Vest|cloth|3|4|qi_Bathroom_Towel|slot=top;ins=.2;mesh=swat,soldier;prot=.45;rain=.3;tint=2a3038
+turnout|Firefighter Coat|cloth|2.6|5|qi_Bathroom_Towel|slot=top;ins=.42;mesh=swat,soldier;tint=8a7440;prot=.5;rain=.8
+scrubs|Medical Scrubs|cloth|0.2|0.8|qi_Bathroom_Towel|slot=top;ins=.05;mesh=casual2,casual;tint=4f7f86
+jeans|Jeans|cloth|0.6|1.2|qi_Bathroom_Towel|slot=legs;ins=.14;mesh=casual,casual;tint=33435a;prot=.08
+trousers|Trousers|cloth|0.4|1|qi_Bathroom_Towel|slot=legs;ins=.1;mesh=suit,suit;tint=2e3036;prot=.03
+shorts|Shorts|cloth|0.2|0.5|qi_Bathroom_Towel|slot=legs;ins=.03;mesh=beach,formal;tint=6a6250
+overalls|Work Overalls|cloth|0.7|1.5|qi_Bathroom_Towel|slot=legs;ins=.16;mesh=farmer,worker;tint=3a4a62;prot=.1
+cargo|Cargo Pants|cloth|0.6|1.3|qi_Bathroom_Towel|slot=legs;ins=.14;mesh=adventurer,adventurer;tint=4e4a36;prot=.1
+winterpants|Padded Trousers|cloth|0.9|2.4|qi_Bathroom_Towel|slot=legs;ins=.36;mesh=swat,soldier;tint=2e3440;prot=.16;rain=.5
+shoes|Sneakers|cloth|0.6|1.5|qi_Bathroom_Towel|slot=feet;ins=.05;mesh=casual2,casual;tint=8a8a86;quiet=.12
+boots|Work Boots|cloth|1.4|2.5|qi_Bathroom_Towel|slot=feet;ins=.12;mesh=worker,worker;tint=5a4228;prot=.35;rain=.7
+armyboots|Combat Boots|cloth|1.6|2.5|qi_Bathroom_Towel|slot=feet;ins=.14;mesh=swat,soldier;prot=.45;rain=.8;tint=1c1a18
+cap|Baseball Cap|cloth|0.1|0.3|qi_Bathroom_Towel|slot=head;ins=.02;rain=.2;hat=.17;tint=5a3434
+beanie|Wool Hat|cloth|0.1|0.3|qi_Bathroom_Towel|slot=head;ins=.12;hat=.165;tint=3a4a52
+helmet|Riding Helmet|cloth|1.4|4|qi_Bathroom_Towel|slot=head;ins=.12;prot=.7;rain=.9;hat=.2;tint=2a2e34
+gloves|Leather Gloves|cloth|0.2|0.3|qi_Bathroom_Towel|slot=hands;ins=.08;prot=.3;tint=4a3422
+wintergloves|Winter Gloves|cloth|0.2|0.4|qi_Bathroom_Towel|slot=hands;ins=.2;prot=.15;tint=2e3440
+schoolbag|School Bag|bag|0.6|6|qs_Backpack|slot=back;cap=16;red=.4;tint=4a5a78;fit=.42
+backpack|Hiking Backpack|bag|1.4|10|qs_Backpack|slot=back;cap=26;red=.6;fit=.5
+duffel|Duffel Bag|bag|1|8|ks_bedroll-packed|slot=back;cap=22;red=.45;fit=.6;tint=3a3f46
+plasticbag|Plastic Bag|bag|0.02|0.2|fd_bag|cap=8;red=.05;fit=.36;tint=b8bcc0
+toolbox|Toolbox|bag|1.8|6|zk_ChestSpecial|cap=16;red=.15;fit=.5
+pebble|Pebble|mat|0.08|0.06|ks_resource-stone|stack=1;fit=.16;tint=978e7b
+tin|Empty Can|mat|0.06|0.15|qs_Can_Red|stack=1;fit=.19;tint=968370
+ignitionkey|Car Key|tool|0.05|0.08|fc_key|fit=.19

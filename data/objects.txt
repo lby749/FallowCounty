@@ -1,0 +1,117 @@
+# id|Name|model(s, comma = random variant)|w|d|h (0 = scale by width)|block 0 none 1 low 2 tall|properties
+bed_double|Double Bed|qi_Bed_King|2|2|0|1|sleep=1;mat=plank*3,rag*2;cont=bed:4
+bed_single|Single Bed|qi_Bed_Single|1|2|0|1|sleep=.85;mat=plank*2,rag*2;cont=bed:3
+bed_bunk|Bunk Bed|qi_Bed_Bunk|1|2|0|1|sleep=.75;mat=plank*3,rag*2;beds=2
+bedroll|Sleeping Bag|ks_bedroll|1|2|0|0|sleep=.6;item=1;tint=4a5a48;mat=rag*2
+wardrobe|Wardrobe|kf_bookcaseClosedDoors|1|1|2|2|cont=wardrobe:40;mat=plank*4
+dresser|Dresser|qi_Drawer_4,qi_Drawer_5|2|1|1.05|1|cont=dresser:30;mat=plank*3
+nightstand|Nightstand|qi_NightStand_1,qi_NightStand_3|1|1|.62|1|cont=nightstand:8;mat=plank*1
+sofa|Sofa|qi_Couch_Large1,qi_Couch_Medium1,qi_Couch_Medium2,qi_Couch_Large2|2|1|.85|1|sit=1;sleep=.55;cont=sofa:3;mat=plank*2,rag*3
+armchair|Armchair|qi_Couch_Small1,qi_Couch_Small2|1|1|.85|1|sit=1;mat=plank*1,rag*2
+coffeetable|Coffee Table|kf_tableCoffee|1|1|.45|1|cont=table:5;top=.45;mat=plank*2
+diningtable|Dining Table|qi_Table_RoundLarge|2|1|.76|1|top=.76;cont=table:8;mat=plank*3
+roundtable|Round Table|qi_Table_RoundSmall,qi_Table_RoundSmall2|1|1|.76|1|top=.76;cont=table:4;mat=plank*2
+table|Table|kf_table|2|1|.78|1|top=.78;cont=table:8;mat=plank*3;craft=1
+chair|Chair|qi_Chair_1,qi_Chair_2,qi_Chair_3|1|1|.95|1|sit=1;mat=plank*1;push=1
+stool|Bar Stool|qi_Stool|1|1|.8|1|sit=1;mat=plank*1
+bookshelf|Bookshelf|fc_books|1|1|2|2|cont=bookshelf:20;mat=plank*3
+tvstand|TV Cabinet|qi_Drawer_2,kf_cabinetTelevision|2|1|.55|1|cont=tvstand:12;top=.55;topm=kf_televisionVintage;toph=.5;tv=1;power=.12;mat=plank*2,electronics*3
+fireplace|Fireplace|qi_Fireplace|2|1|1.2|1|fire=1;stove=.8;heat=9;mat=stone*4
+plant|House Plant|qi_Houseplant_1,qi_Houseplant_5,qi_Houseplant_6,kf_pottedPlant|1|1|.8|1|deco=1
+rug|Rug|qi_Carpet_1|2|3|0|0|deco=1;flat=1
+rug_round|Round Rug|qi_Carpet_Round|2|2|0|0|deco=1;flat=1
+floorlamp|Floor Lamp|qi_Light_Stand1,qi_Light_Stand2|1|1|1.6|0|light=1;lh=1.45;power=.03;deco=1;mat=electronics*1,wire*1
+desk|Desk|kf_desk|2|1|.78|1|cont=desk:14;top=.78;mat=plank*3;craft=1
+computer|Computer Desk|kf_desk|2|1|.78|1|cont=desk:14;top=.78;topm=kf_computerScreen;toph=.42;mat=plank*3,electronics*2
+fridge|Refrigerator|qi_Kitchen_Fridge|1|1|1.85|2|cont=fridge:40;cold=1;power=.18;mat=electronics*2,sheetmetal*1
+fridge_com|Commercial Fridge|kf_kitchenFridgeLarge|1|1|2|2|cont=fridge_com:50;cold=1;power=.25;mat=electronics*2,sheetmetal*2
+freezer|Chest Freezer|kf_dryer|1|1|.9|1|cont=freezer:40;cold=2;power=.2;mat=electronics*2,sheetmetal*1
+stove|Oven|qi_Kitchen_Oven_Large|1|1|.92|1|stove=1;power=.6;cont=stove:10;top=.92;mat=sheetmetal*2,electronics*1
+microwave|Microwave Counter|qi_Kitchen_Cabinet1|1|1|.92|1|stove=.7;power=.4;cont=kitchencab:14;top=.92;topm=kf_kitchenMicrowave;toph=.3
+kitchensink|Kitchen Sink|qi_Kitchen_Sink|1|1|1.05|1|water=1;tank=0;cont=undersink:14;mat=pipes*1,plank*2
+counter|Kitchen Counter|qi_Kitchen_Cabinet1,qi_Kitchen_3Drawers,qi_Kitchen_2Drawers|1|1|.92|1|cont=kitchencab:18;top=.92;mat=plank*3;craft=1
+toilet|Toilet|qi_Bathroom_Toilet|1|1|.8|1|water=1;tank=8;dirty=1;sit=1
+bathsink|Bathroom Sink|kf_bathroomSink|1|1|.9|1|water=1;tank=0;cont=bathcab:5;mat=pipes*1
+bathtub|Bathtub|qi_Bathroom_Bathtub|1|2|0|1|water=1;tank=0;wash=1
+shower|Shower|kf_shower|1|1|2|2|water=1;wash=1
+medcabinet|Medicine Cabinet|kf_bathroomCabinetDrawer|1|1|.85|1|cont=medcab:8;mat=plank*1
+washer|Washing Machine|qi_Bathroom_WashingMachine|1|1|.9|1|cont=laundry:18;power=.2;mat=electronics*1,pipes*1,sheetmetal*1
+trash|Trash Can|qi_Trashcan_Small1,qi_Trashcan_Cylindric|1|1|.6|1|cont=trash:12
+bin|Wheelie Bin|qi_Trashcan_Green|1|1|1.05|1|cont=trash:40;out=1
+dumpster|Dumpster|zk_ContainerGreen|3|2|1.3|1|cont=dumpster:90;out=1
+box|Cardboard Box|kf_cardboardBoxClosed|1|1|.5|1|cont=box:20;push=1
+crate|Wooden Crate|ks_box|1|1|.8|1|cont=crate:50;tint=8a7050;mat=plank*3,nails*6
+milcrate|Supply Crate|zk_Chest|1|1|.65|1|cont=milcrate:40
+toolchest|Tool Chest|zk_ChestSpecial|1|1|.7|1|cont=toolchest:30
+workbench|Workbench|ks_workbench|2|1|.95|1|craft=1;bench=1;cont=workbench:24;tint=9a7a58;mat=plank*4
+metalshelf|Metal Shelving|fc_rack|1|1|2|2|cont=metalshelf:40;tint=8a9096;mat=scrapmetal*3
+shopshelf|Store Shelf|fc_rack|1|1|1.55|2|cont=shopshelf:30;mat=scrapmetal*2
+shopfreezer|Frozen Foods|kf_kitchenFridgeBuiltIn|1|1|1.9|2|cont=shopfreezer:40;cold=2;power=.25;tint=b0b8bc
+register|Register Counter|kf_kitchenBar|1|1|1|1|cont=checkout:10;top=1;topm=kf_computerScreen;toph=.38
+checkout|Checkout Counter|kf_kitchenBar|1|1|1|1|cont=checkout:10;top=1;mat=plank*2
+clothesrack|Clothes Rack|fc_double|2|1|1.9|2|cont=clothesrack:40;mat=scrapmetal*2
+pharmshelf|Medicine Shelf|fc_rack|1|1|2|2|cont=pharmshelf:24;tint=a0a8a8
+gunlocker|Gun Locker|kf_bookcaseClosedDoors|1|1|2|2|cont=gunlocker:40;tint=4a5258;lock=6
+locker|Locker|kf_bookcaseClosedDoors|1|1|1.95|2|cont=locker:24;tint=6a7a86
+filing|Filing Cabinet|kf_cabinetBedDrawer|1|1|1.2|1|cont=filing:20;tint=7a8084
+hospbed|Hospital Bed|qi_Bed_Single|1|2|0|1|sleep=.8;tint=b0bcc0
+bench|Bench|kf_bench|2|1|.85|1|sit=1;mat=plank*2
+schooldesk|School Desk|kf_sideTableDrawers|1|1|.72|1|cont=desk:5;top=.72;mat=plank*1
+blackboard|Blackboard|kf_paneling|2|1|1.6|1|deco=1;tint=2a3a32
+barrel|Oil Drum|zk_Barrel|1|1|.95|1|cont=barrel:40
+pallet|Pallet|zk_Pallet|1|1|0|0|mat=plank*3;flat=1
+tirestack|Tire Stack|zk_WheelsStack|1|1|.65|1|cont=tires:60
+counter_r|Restaurant Counter|kf_kitchenCabinetDrawer|1|1|.95|1|cont=kitchencab:20;top=.95;tint=a0a4a8
+vending|Vending Machine|kf_kitchenFridgeBuiltIn|1|1|2|2|cont=vending:30;tint=7a3a34;power=.1
+generator|Portable Generator|kc_box|1|1|.8|1|gen=1;tint=8a4a30;item=1
+collector|Rain Collector|ks_barrel-open|1|1|1|1|water=1;collect=160;tint=4f6a80;nocon=1
+collector_l|Large Rain Collector|ks_barrel-open|1|1|1.25|1|water=1;collect=420;tint=6a7a5a
+campfire|Campfire|qs_Bonfire|1|1|.35|0|fire=1;stove=.7;heat=8;mat=charcoal*1;fuel0=90
+woodstove|Wood Stove|kf_kitchenStove|1|1|1|1|fire=1;stove=1;heat=14;tint=3a3a3e;top=1
+planter|Garden Plot|-|1|1|0|0|farm=1
+trap|Snare Trap|qs_BearTrap_Open|1|1|.2|0|trap=1
+lampbuilt|Wired Lamp|qi_Light_Floor3|1|1|.9|0|light=1;lh=.9;power=.04;mat=electronics*1,wire*1
+floodlight|Flood Light|qi_Light_Stand1|1|1|2.2|0|light=2;lh=2.1;power=.12;mat=electronics*2,wire*2
+batterybank|Battery Bank|fc_bank|1|1|1|1|bank=30
+solar|Solar Array|fc_array|2|1|1|1|solar=.9
+windturbine|Wind Turbine|fb_Windmill|2|2|7|2|wind=1.4
+waterpump|Hand Pump|fb_Well|1|1|1.6|2|water=1;well=1
+waterfilter|Water Filter|ks_barrel|1|1|.95|1|water=1;filter=1;cont=box:2;tint=6a8a94
+signpost|Settlement Board|ks_signpost|1|1|1.7|1|board=1;tint=8a7050
+radiobase|HAM Radio|qs_Radio|1|1|.5|1|radiobase=1;power=.05
+smoker|Smokehouse|ks_box-large|1|1|1.6|2|smoker=1;cont=smoker:12;tint=5a4634
+coop|Animal Coop|fb_ChickenCoop|2|2|1.9|2|coop=1;cont=coop:20
+trough|Feeding Trough|kf_bathtub|2|1|.5|1|trough=1;cont=trough:30;tint=8a7a62
+sandbag|Barricade|zk_PlasticBarrier|1|1|.75|1|barrier=1;tint=8a8468;mat=scrapmetal*1
+silo|Silo|fb_Silo|4|4|0|2|landmark=1
+well|Old Well|fb_Well|1|1|2|2|water=1;well=1;out=1
+watertower|Water Tower|zk_WaterTower|3|3|0|2|landmark=1
+shipcontainer|Shipping Container|zk_ContainerRed,zk_ContainerGreen|6|3|0|2|cont=milcrate:120
+hydrant|Fire Hydrant|zk_FireHydrant|1|1|.8|1|out=1
+streetlight|Street Light|zk_StreetLights|1|1|6|0|light=3;lh=5.6;street=1;thin=1
+powerpole|Utility Pole|-|1|1|7|1|pole=1
+trafficlight|Traffic Light|zk_TrafficLight_1|1|1|4.6|0|thin=1
+cone|Traffic Cone|zk_TrafficCone_1|1|1|.7|0|out=1;push=1
+roadblock|Road Barrier|zk_TrafficBarrier_1|2|1|1.1|1|out=1
+trashbag|Trash Bag|zk_TrashBag_1,zk_TrashBag_2|1|1|.5|0|cont=trash:10;out=1
+mailbox|Mailbox|kf_speaker|1|1|1.15|0|cont=mailbox:4;tint=4a5a78;out=1
+gaspump|Fuel Pump|kf_kitchenFridgeSmall|1|1|1.5|2|pump=1;tint=7c8482;power=.1
+parkbench|Park Bench|kf_bench|2|1|.85|1|sit=1;out=1;tint=6a5a44
+picnic|Picnic Table|kf_tableCross|2|1|.78|1|out=1;top=.78;craft=1;tint=7a6448
+tent|Tent|qs_Tent|2|3|1.7|2|sleep=.65;cont=tent:20
+cellbed|Cell Cot|kf_benchCushionLow|2|1|.45|1|sleep=.5;tint=6a6e72
+gymrack|Weight Bench|kf_benchCushionLow|2|1|.5|1|gym=1;tint=3a3e44
+piano|Upright Piano|kf_cabinetTelevisionDoors|2|1|1.2|1|fun=8;tint=2a201a
+firerack|Equipment Rack|fc_double|2|1|2|2|cont=firerack:50;tint=7a3a30
+labbench|Lab Bench|kf_kitchenBar|1|1|.95|1|cont=lab:12;top=.95;craft=1;tint=c0c4c4
+substation|Substation Transformer|ks_structure-metal-floor|3|3|2.4|2|station=power;tint=7a8288
+pumpstation|Water Main Pump|ks_barrel|2|2|2|2|station=water;tint=3a5a70
+broadcast|Broadcast Console|kf_desk|2|1|.95|1|station=radio;topm=qs_Radio;toph=.45;top=.95
+fuelstation|Fuel Depot Valve|ks_barrel|2|2|2.4|2|station=fuel;tint=8a6a3a
+# Sealed supply drops sit on the floor and never block a doorway.
+fc_med|Trauma Case|qs_FirstAidKit|1|1|.42|0|cont=sealed:40;field=1;tint=aa4838
+fc_tools|Service Chest|zk_ChestSpecial|1|1|.55|0|cont=sealed:56;field=1;tint=cf8b33
+fc_pack|Canvas Rucksack|qs_Backpack|1|1|.59|0|cont=sealed:38;field=1;tint=7c9b66
+fc_tote|Supply Case|ks_box|1|1|.56|0|cont=sealed:56;field=1;tint=b18b55
+fc_kit|Field Pack|ks_bedroll-packed|1|1|.39|0|cont=sealed:45;field=1;tint=667a8c
+archery_target|Practice Target|fc_target|1|1|1.68|1|bullseye=1;mat=rag*2,twigs*2

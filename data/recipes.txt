@@ -1,0 +1,82 @@
+# id|Name|group|seconds|skill:level|tools (tags)|ingredients (item*n, a/b = either, tag:name*n)|result*n|station (bench,stove,-)|xp
+rags|Rip Clothing|Tailoring|2|tailoring:0|-|towel/tshirt/shorts/shirt/scrubs/dressshirt/jeans/trousers*1|rag*3|-|4
+bandages|Sterilise Bandages|Medical|5|firstaid:0|-|rag*3|bandage*3|stove|8
+splint|Make Splint|Medical|4|firstaid:0|-|plank/branch*1,rag*2|splint*1|-|10
+poultice|Herbal Poultice|Medical|4|firstaid:1|-|herbs*2,rag*1|bandage*2|-|10
+disinf|Distil Disinfectant|Medical|12|firstaid:3|-|whiskey*1,jar*1|disinfectant*1|stove|20
+antib|Culture Antibiotics|Medical|25|firstaid:6|-|bread*1,sugar*1,jar*2,disinfectant*1|antibiotics*1|stove|60
+flake|Chip a Knife|Weapons|3|foraging:0|-|pebble/stone*2|flake*1|-|5
+grip|Wrap a Grip|Weapons|2|tailoring:0|-|rag/leather*2|grip*1|-|4
+club|Bind a Cudgel|Weapons|4|carpentry:0|-|branch/plank*1,grip*1|club*1|-|6
+bowstring|Twist a Bowstring|Weapons|3|tailoring:0|-|rag*3|bowstring*1|-|6
+stringrope|Separate Bowstrings|Weapons|3|tailoring:0|knife|rope*1|bowstring*2|-|5
+shortbow|Bend a Field Bow|Weapons|6|carpentry:0|knife|branch/plank*1,bowstring*1|shortbow*1|-|13
+arrows|Carve Arrows|Weapons|3|carpentry:0|knife|twigs/branch/plank*1|arrow*4|-|5
+broadheads|Fit Steel Tips|Weapons|5|mechanics:0|hammer|arrow*4,scrapmetal*1|broadhead*4|-|9
+longbow|Laminate a Hunting Bow|Weapons|12|carpentry:2|knife|shortbow*1,plank*2,glue*1,grip*1|longbow*1|bench|28
+lance|Fit a Spearhead|Weapons|7|carpentry:1|hammer|spear*1,scrapmetal*1,wire*1|lance*1|-|18
+maul|Weight a Pipe|Weapons|7|mechanics:1|wrench|pipe*1,scrapmetal*1,grip*1|maul*1|-|15
+cleaver|Rivet a Cleaver|Weapons|9|mechanics:1|hammer|sheetmetal*1,grip*1,nails*4|cleaver*1|bench|18
+spear|Whittle Spear|Weapons|5|carpentry:0|knife|branch/plank*1|spear*1|-|8
+nailbat|Nail a Bat|Weapons|5|carpentry:1|hammer|ballbat*1,nails*10|nailbat*1|-|12
+repairtape|Lead Pipe Club|Weapons|3|mechanics:0|-|pipes*1|pipe*1|-|3
+planks|Saw Planks|Carpentry|5|carpentry:0|saw|log*1|plank*3|-|10
+planks2|Split Planks|Carpentry|8|carpentry:0|axe|log*1|plank*2|-|6
+kindling|Break Into Twigs|Carpentry|2|carpentry:0|-|branch*1|twigs*3|-|2
+rod|Fishing Rod|Survival|7|fishing:0|knife|branch*1,thread/rope*1,nails*1|fishingrod*1|-|12
+bait|Dig for Bait|Survival|6|foraging:0|shovel|-|bait*5|-|4
+matchlight|Fire Kit|Survival|6|foraging:1|-|twigs*3,rag*1|matches*1|-|6
+stuffing|Salvage Stuffing|Tailoring|2|tailoring:0|-|toy*1|rag*2,thread*1|-|3
+cord|Knot a Utility Cord|Tailoring|4|tailoring:0|-|thread*3|rope*1|-|4
+tins|Flatten Empty Cans|Mechanics|3|mechanics:0|hammer|tin*3|scrapmetal*1|-|5
+e_parts|Strip a Watch|Electrical|4|electrical:0|screwdriver|watch*1|electronics*1,wire*1|-|8
+jacket|Unpick a Sweater|Tailoring|3|tailoring:0|-|sweater/hoodie*1|rag*3,thread*2|-|6
+rope|Braid Rope|Tailoring|6|tailoring:1|-|rag*4|rope*1|-|8
+leather|Cut Leather|Tailoring|3|tailoring:1|knife|leatherjacket/boots*1|leather*4|-|6
+padded|Reinforce Jacket|Tailoring|14|tailoring:3|needle|hoodie/sweater*1,leather*4,thread*2|leatherjacket*1|-|30
+pack|Sew Hiking Backpack|Tailoring|16|tailoring:3|needle|schoolbag*1,tarp*1,leather*2,thread*3|backpack*1|-|35
+wcoat|Sew Winter Parka|Tailoring|18|tailoring:4|needle|raincoat*1,sweater*2,thread*4|winterjacket*1|-|40
+wgloves|Winter Gloves|Tailoring|8|tailoring:2|needle|sweater*1,thread*1|wintergloves*1|-|14
+soap|Render Soap|Survival|10|cooking:1|-|butter/oil*1,charcoal*1|soap*2|stove|10
+charcoal|Burn Charcoal|Survival|10|foraging:0|-|log*1|charcoal*3|stove|8
+eggfry|Fry Eggs|Cooking|4|cooking:0|pan|eggs*1|egg_c*1|stove|8
+cookbeef|Cook Beef|Cooking|6|cooking:0|pan|steak*1|steak_c*1|stove|10
+cookchicken|Roast Chicken|Cooking|7|cooking:0|pan|chicken*1|chicken_c*1|stove|10
+cookbacon|Fry Bacon|Cooking|4|cooking:0|pan|bacon*1|bacon_c*1|stove|8
+cookfish|Grill Fish|Cooking|5|cooking:0|pan|fishraw*1|fish_c*1|stove|10
+cookgame|Roast Game|Cooking|7|cooking:0|pan|game*1|game_c*1|stove|10
+cookpotato|Bake Potatoes|Cooking|7|cooking:0|-|potato*1|potato_c*1|stove|7
+pasta|Boil Pasta|Cooking|6|cooking:0|pot|pasta*1,water*1|pasta_c*2|stove|10
+rice|Boil Rice|Cooking|6|cooking:0|pot|rice*1,water*1|rice_c*2|stove|10
+stew|Hearty Stew|Cooking|11|cooking:2|pot|tag:meat*1,tag:veg*3,water*1|stew*2|stove|28
+vsoup|Vegetable Soup|Cooking|8|cooking:1|pot|tag:veg*3,water*1|soup_h*2|stove|18
+salad|Garden Salad|Cooking|4|cooking:0|knife|cabbage/tomato*1,tag:veg*2|salad*1|-|10
+flour|Mill Flour|Cooking|6|cooking:0|-|wheat*3|flour*1|-|8
+bread|Bake Bread|Cooking|12|cooking:2|-|flour*1,salt*1,water*1|breadhome*2|stove|22
+pie|Fruit Pie|Cooking|12|cooking:3|-|flour*1,butter*1,tag:fruit*3|pie*1|stove|30
+tea|Herbal Tea|Cooking|4|cooking:0|pot|herbs*1,water*1|tea*2|stove|6
+pickle|Pickle Vegetables|Preserving|9|cooking:1|-|tag:veg*3,vinegar*1,salt*1,jar*3|pickles*3|-|20
+jam|Berry Preserve|Preserving|10|cooking:2|pot|tag:fruit*4,sugar*1,jar*2|jam*2|stove|22
+jerky|Dry Meat|Preserving|14|cooking:2|knife|tag:meat*1,salt*1|jerky*3|stove|22
+wire|Strip Wire|Electrical|4|electrical:0|screwdriver|electronics*2|wire*2|-|6
+lampkit|Battery Lantern|Electrical|8|electrical:1|screwdriver|electronics*2,wire*1,jar*1,battery*1|lantern*1|-|16
+radio|Assemble Radio|Electrical|12|electrical:2|screwdriver|electronics*4,wire*3,battery*1|radio*1|bench|28
+battery|Rebuild Car Battery|Electrical|14|electrical:3|wrench|scrapmetal*4,wire*2,vinegar*1|carbattery*1|bench|30
+fuses|Assemble Breaker Set|Electrical|14|electrical:4|screwdriver|electronics*4,wire*4,scrapmetal*2|fusebox*1|bench|36
+coil|Wind Transformer Coil|Electrical|24|electrical:5|wrench|wire*16,sheetmetal*2,scrapmetal*4|transformer*1|bench|60
+gen|Rebuild Generator|Mechanics|26|mechanics:4|wrench|enginepart*2,electronics*4,wire*6,sheetmetal*2|generator_i*1|bench|60
+sheet|Weld Sheet Metal|Mechanics|7|mechanics:1|torch|scrapmetal*4|sheetmetal*1|bench|12
+seals|Cut Pump Seals|Mechanics|8|mechanics:2|knife|tire*1|pumpseal*3|bench|18
+blades|Shape Turbine Blades|Mechanics|16|mechanics:4|torch|sheetmetal*3|turbine*2|bench|34
+engp|Recondition Engine Parts|Mechanics|14|mechanics:3|wrench|scrapmetal*6,screws*10|enginepart*1|bench|28
+nails|Forge Nails|Mechanics|6|mechanics:0|hammer|scrapmetal*1|nails*12|-|5
+feed|Mix Animal Feed|Farming|4|farming:0|-|wheat/corn*2|animalfeed*4|-|6
+compost|Compost Fertilizer|Farming|8|farming:1|shovel|tag:veg*3,twigs*2|fertilizer*2|-|12
+seedt|Save Tomato Seeds|Farming|3|farming:0|-|tomato*1|seed_tomato*3|-|3
+seedp|Cut Seed Potatoes|Farming|3|farming:0|-|potato*1|seed_potato*3|-|3
+seedc|Save Carrot Seeds|Farming|3|farming:0|-|carrot*2|seed_carrot*4|-|3
+seedb|Save Cabbage Seeds|Farming|3|farming:0|-|cabbage*1|seed_cabbage*4|-|3
+seedk|Save Pumpkin Seeds|Farming|3|farming:0|-|pumpkin*1|seed_pumpkin*4|-|3
+seedm|Dry Corn Seeds|Farming|3|farming:0|-|corn*1|seed_corn*4|-|3
+seedw|Thresh Wheat Seeds|Farming|3|farming:0|-|wheat*1|seed_wheat*3|-|3
+cement|Cast Cinder Blocks|Carpentry|8|carpentry:2|shovel|cement*1,stone*4,water*2|cinder*4|-|14

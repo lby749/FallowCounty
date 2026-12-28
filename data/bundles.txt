@@ -1,0 +1,31 @@
+# Each alternative is a plausible prior use, paid from the normal roll budget.
+# container (or type/room)|alternatives of comma-separated item*amount
+wardrobe|tshirt,shorts,towel|jeans,shirt,boots|hoodie,tshirt,cap|sweater,gloves,beanie|tshirt,towel,schoolbag
+dresser|tshirt,thread*2,needle|shorts,towel|shirt,jeans|towel,rag*2,soap
+kitchencab|rice,salt,cookpot|beans,canopener|pasta,cookpot|flour,sugar,jar|kitchenknife,pan|crackers,waterbottle
+undersink|rag*3,soap|towel,ducttape|rag*2,wrench|bucket,rag*2
+fridge|eggs,butter,milk|cheese,bread|tomato*2,cabbage,carrot|tomato,carrot*2|steak,onion|apple*2,orange
+stove|pan|cookpot
+toolchest|hammer,nails*14,plank|saw,hammer,nails*18|screwdriver,wire*3,electronics*2|wrench,pipes,scrapmetal*2|hatchet,rope,ducttape
+workbench|plank*2,saw,glue|hammer,nails*18,scrapmetal|screwdriver,electronics*3,wire*2|hammer,wire*2,scrapmetal*2
+crate|plank*2,nails*12|rope,tarp|pipes,scrapmetal*2|ducttape,wire*2|scrapmetal*2,sheetmetal
+crate/barn|seed_corn*4,hoe|animalfeed*4,rope|seed_wheat*4,fertilizer*3
+crate/warehouse|wire*4,electronics*3|plank*3,nails*22|pipes*2,sheetmetal|rope,tarp,ducttape|wrench,enginepart,scrapmetal
+metalshelf|plank*2,nails*12|rope,tarp|pipes,scrapmetal*2|wire*3,electronics*2
+metalshelf/shed|twigs*2,branch,rope|hoe,seed_carrot*4|fishingrod,bait*4|plank*2,hatchet
+metalshelf/hardware|hammer,nails*28,plank*2|saw,plank*3,glue|wrench,pipes*2,scrapmetal*3|hatchet,rope,gloves|screwdriver,wire*3,electronics*3|hammer,sheetmetal,wire*2|shovel,seed_tomato*5,fertilizer*3
+metalshelf/factory|wire*6,fusebox|pipes*2,pumpseal|sheetmetal*2,wire*3,scrapmetal*3
+metalshelf/toolstore|electronics*3,wire*6|saw,plank*3,glue|hammer,nails*24,sheetmetal|pipes*2,pumpseal
+metalshelf/partstore|wrench,enginepart,ducttape|lugwrench,tire|carbattery,wire*3
+metalshelf/autobay|wrench,pipes*2|lugwrench,tire|scrapmetal*3,ducttape
+metalshelf/laundry|soap,rag*3|towel,tshirt
+pharmshelf|bandage*3,disinfectant|painkillers,splint|suture,bandage*2
+medcab|bandage*2,disinfectant|painkillers,towel|vitamins,soap
+bathcab|rag*2,soap|towel,bandage
+laundry|tshirt,towel|rag*3,soap
+gunlocker|pistol,ammo9*16|shotgun,shells*7|rifle,ammo308*6|revolver,ammo9*9
+tent|huntingknife,rope,twigs*2|canteen,matches,beans|arrow*6,rope,branch|shortbow,arrow*3|bedroll_i,lantern
+trunk|lugwrench,tire|gascan,rag*2|rope,tarp|ballbat,ducttape
+locker|towel,shirt|workvest,boots|flashlight,battery*2
+desk|battery*2,flashlight|screwdriver,watch|note,map
+dumpster|tin*2,scrapmetal|plank,rag*2|electronics*2,wire|twigs*2,branch
