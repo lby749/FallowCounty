@@ -42,10 +42,81 @@ const ROOFC=["4a4038","3e4248","5a3e34","484a42","383a3e"]
 const BLOCKS=[["res","res","school","res"],["res","grocery","shops","res"],["medical","civic","shops2","flats"],["res","res","fire","industry"]]
 const HOUSES=["h_bungalow","h_ranch","h_garage","h_brick","h_two","h_twobrick","h_small","h_two","h_garage"]
 
+var progress:=0
+var stream:=false
+var pending:={}
+var reserved:={}
+var order:=[]
+var focus:=Vector2i(-100,-100)
+const SIDE:=32
+func schedule(at:Vector2)->void:
+	for z in Grid.H/SIDE:
+		for x in Grid.W/SIDE: pending[Vector2i(x,z)]=[]
+	for b in g.blds.slice(1):
+		if b.rooms.any(func(r): return g.rooms[r].t in ["pumproom","broadcast"]):
+			for lv in b.levels: _furnish(b,lv)
+		else: pending[Vector2i(b.x/SIDE,b.y/SIDE)].append(b.id)
+	prioritize(at)
+func prioritize(at:Vector2)->void:
+	var center:=Vector2i(at)/SIDE
+	if center==focus: return
+	focus=center
+	# Ring order keeps the closest unfinished parcels at the back of the queue.
+	var rings:=[]
+	for i in maxi(Grid.W,Grid.H)/SIDE: rings.append([])
+	for k:Vector2i in pending:
+		var d:Vector2i=(k-center).abs()
+		rings[maxi(d.x,d.y)].append(k)
+	order.clear()
+	for i in range(rings.size()-1,-1,-1): order.append_array(rings[i])
+func fill_region(k:Vector2i)->void:
+	if not pending.has(k): return
+	var saved:=rng.state
+	rng.seed=hash([seed_value,k.x,k.y,"region"])
+	for id in pending[k]:
+		var b:Dictionary=g.blds[id]
+		for lv in b.levels: _furnish(b,lv)
+	var from:=k*SIDE
+	_trees(from,from+Vector2i.ONE*SIDE)
+	rng.seed=seed_value; rng.state=saved
+	pending.erase(k)
+# A worker owns the scratch grid. The live world receives completed parcels only.
+var completed_regions:=[]
+func worker_copy()->WorldGen:
+	var copy:=WorldGen.new()
+	copy.seed_value=seed_value; copy.world=world; copy.stream=true
+	copy.pending=pending.duplicate(true); copy.lots=lots.duplicate()
+	var scratch:=Grid.new(false); copy.g=scratch
+	scratch.solid=g.solid.duplicate(); scratch.fl=g.fl; scratch.bld=g.bld; scratch.terr=g.terr
+	scratch.en=g.en; scratch.ew=g.ew; scratch.ridge=g.ridge; scratch.ridge_at=g.ridge_at
+	scratch.rooms=g.rooms.duplicate(true); scratch.blds=g.blds.duplicate(true)
+	for cell in g.at: scratch.at[cell]=[]
+	return copy
+func prepare_batch(batch:Array)->void:
+	completed_regions.clear()
+	for k in batch:
+		var first:=g.next_obj
+		fill_region(k)
+		var fixtures:=[]
+		for id in range(first,g.next_obj):
+			if g.objs.has(id): fixtures.append(g.objs[id])
+		completed_regions.append([k,fixtures,trees])
+		trees=[]; g.nav_dirty.clear()
+func warm(at:Vector2)->void:
+	progress=0; schedule(at)
+	while not order.is_empty():
+		var diff:Vector2i=(order.back()-focus).abs()
+		if maxi(diff.x,diff.y)>4: break
+		fill_region(order.pop_back())
+		progress=mini(99,progress+1)
+	progress=100
+
 func run(gr:Grid,sd:int,area:=0,fixed_sites:=false)->void:
 	g=gr; rng.seed=sd; seed_value=sd; world=area
 	if world!=0:
-		_large_terrain(); _large_roads(); _parcels(); _shoreline(); _trees()
+		_large_terrain(); progress=43; _large_roads(); progress=46; _parcels(); progress=68; _shoreline(); progress=71
+		if not stream: _trees()
+		progress=100
 		return
 	_terrain(); _roads()
 	var layout:=BLOCKS.duplicate(true)
@@ -255,8 +326,9 @@ func clear_trailhead(site:int)->void:
 	var camp:=Vector2i(Atlas.site_anchor(world,site))
 	_try("tent",camp.x-2,camp.y-1,0)
 	_try("campfire",camp.x+1,camp.y-2,0)
-func _trees()->void:
-	for y in range(3,Grid.H-3,1): for x in range(3,Grid.W-3,1):
+func _trees(from:=Vector2i.ZERO,to:=Vector2i(9999,9999))->void:
+	for y in range(maxi(3,from.y),mini(Grid.H-3,to.y)): for x in range(maxi(3,from.x),mini(Grid.W-3,to.x)):
+		if not stream and x==3: progress=71+int(29.*y/Grid.H)
 		var i:=Grid.ci(x,y); var t:=g.terr[i]
 		if t>3 or g.bld[i] or g.solid[i] or g.fl[i]: continue
 		var f:=forest(x,y); var p:=.006
@@ -281,6 +353,7 @@ func _trees()->void:
 		if f>.8: ty=[2,2,2,0,4,1][rng.randi()%6]
 		if local_world(x,y)==4 and rng.randf()<.70: ty=2
 		if rng.randf()<.25: ty=3
+		if stream and (g.altitude(x+.5,y+.5)>9. or g.at.has(i) or reserved.has(i)): continue
 		trees.append([ty,x+.5,y+.5,rng.randf_range(.8,1.25),rng.randf()*TAU,100.0])
 		if ty!=3: g.solid[i]=1
 
@@ -299,7 +372,8 @@ func place(p:Dictionary,bx:int,by:int,rot:bool,mir:bool)->Dictionary:
 		L.append(m)
 	var fd:=2 if rot else 0
 	for lv in L.size(): _level(p,b,L[lv],bx,by,lv,fd)
-	for lv in L.size(): _furnish(b,lv)
+	if not stream:
+		for lv in L.size(): _furnish(b,lv)
 	return b
 
 func _level(p:Dictionary,b:Dictionary,m:Array,bx:int,by:int,lv:int,fd:int)->void:
@@ -427,11 +501,15 @@ func _furnish(b:Dictionary,lv:int)->void:
 		var R:Dictionary=g.rooms[rid]
 		if R.l!=lv or R.t=="stair" or not DB.rooms.has(R.t): continue
 		var keep:={}; var cells:={}
-		for i in R.cells: cells[i]=true
+		for i in R.cells:
+			cells[i]=0
+			if reserved.has(i): keep[i]=true
 		for i in R.cells:
 			var c:=Grid.cell_of(i)
 			for d in 4:
 				var kd:=g.kind(Grid.edge_key(c.x,c.y,lv,d))
+				# Low bits are wall directions, next nibble is windows, upper bits count walls.
+				if kd==Grid.WALL or kd==Grid.WINDOW: cells[i]+=256+(1<<d)+(16<<d if kd==Grid.WINDOW else 0)
 				if kd in [Grid.DOOR,Grid.ARCH,Grid.GARAGE] or (kd==Grid.NONE and not cells.has(Grid.ci(c.x+Grid.DX[d],c.y+Grid.DY[d],lv))): keep[i]=true
 		var tables:=[]
 		for f in DB.rooms[R.t].furn:
@@ -449,14 +527,14 @@ func _place_in(R:Dictionary,cells:Dictionary,keep:Dictionary,def:String,how:Stri
 			var sw:=dd if r&1 else dw; var sh:=dw if r&1 else dd; var ok:=true; var back:=0; var side:=0; var low:=true
 			for y in sh:
 				for x in sw:
-					var j:=Grid.ci(c.x+x,c.y+y,lv)
-					if not cells.has(j) or (g.solid[j] and not flat) or (keep.has(j) and not flat) or (g.at.has(j) and not flat): ok=false; break
-					for d in 4:
-						var kd:=g.kind(Grid.edge_key(c.x+x,c.y+y,lv,d)); var wall:=kd==Grid.WALL or kd==Grid.WINDOW
-						if d==(r+2)%4:
-							if wall: back+=1
-							if kd==Grid.WINDOW: low=false
-						elif wall: side+=1
+					var j:int=i+x+y*Grid.W
+					var flags:int=cells.get(j,-1)
+					if flags<0 or (stream and (reserved.has(j) or g.at.has(j))) or (not flat and (g.solid[j] or keep.has(j) or g.at.has(j))): ok=false; break
+					if flags:
+						var rear:=(r+2)%4
+						var has_back:=(flags>>rear)&1
+						back+=has_back; side+=(flags>>8)-has_back
+						if flags&(16<<rear): low=false
 				if not ok: break
 			if not ok: continue
 			var sc:=rng.randf()
@@ -496,11 +574,11 @@ func R_min(R:Dictionary)->Vector2i:
 	return R.mn
 func _connected(R:Dictionary,cells:Dictionary,keep:Dictionary)->bool:
 	if keep.is_empty(): return true
-	var q:=[keep.keys()[0]]; var seen:={q[0]:true}
+	var q:=[keep.keys()[0]]; var seen:={q[0]:true}; var offsets:=[Grid.W,1,-Grid.W,-1]
 	while q.size()>0:
-		var i:int=q.pop_back(); var c:=Grid.cell_of(i)
-		for d in 4:
-			var j:=Grid.ci(c.x+Grid.DX[d],c.y+Grid.DY[d],R.l)
+		var i:int=q.pop_back()
+		for offset:int in offsets:
+			var j:=i+offset
 			if cells.has(j) and not seen.has(j) and g.solid[j]==0: seen[j]=true; q.append(j)
 	for k in keep: if not seen.has(k): return false
 	var free:=0
@@ -508,22 +586,40 @@ func _connected(R:Dictionary,cells:Dictionary,keep:Dictionary)->bool:
 	return seen.size()>=free-1
 
 # ---- large counties -------------------------------------------------------------------------------------------
-func _large_terrain()->void:
-	var n:=FastNoiseLite.new(); n.seed=absi(seed_value%1900000000)+61; n.frequency=.021
+# Noise is seeded per band. Only the owner writes the shared grid.
+static func _band(seed_:int,area:int,width:int,start:int,end:int)->PackedByteArray:
+	var n:=FastNoiseLite.new(); n.seed=absi(seed_%1900000000)+61; n.frequency=.021
 	var fine:=FastNoiseLite.new(); fine.seed=n.seed+97; fine.frequency=.083
-	for y in Grid.H:
-		for x in Grid.W:
-			var i:=Grid.ci(x,y)
-			if (Atlas.county_water(x,y) if Grid.W==Grid.COUNTY else Atlas.water(world,x,y)):
-				g.terr[i]=30
-				continue
-			var v:=n.get_noise_2d(x,y)
-			var patch:=fine.get_noise_2d(x,y)
+	var woods:=FastNoiseLite.new(); woods.seed=absi(seed_%2000000000)+area*11; woods.frequency=.03
+	var out:=PackedByteArray(); out.resize((end-start)*width)
+	var shift:=Atlas.SHIFT if width==1600 else Vector2i.ZERO
+	var bases:=[0.,.31,.53,.15,.73]
+	for y in range(start,end):
+		for x in width:
+			var i:=(y-start)*width+x
+			if (Atlas.county_water(x,y) if width==1600 else Atlas.water(area,x,y)):
+				out[i]=30; continue
+			var district:=Atlas.local(x-shift.x,y-shift.y) if area==5 else area
+			var v:=n.get_noise_2d(x,y); var patch:=fine.get_noise_2d(x,y)
 			var ground:=1 if v>.18 else 0
 			if patch>.42: ground=2
-			if forest(x,y)>.51 and patch>-.05: ground=3
-			if local_world(x,y)==3 and (x>350 or v>.45): ground=2
-			g.terr[i]=ground
+			if patch>-.05 and bases[district]+woods.get_noise_2d(x,y)*.96>.51: ground=3
+			if district==3 and (x>350 or v>.45): ground=2
+			out[i]=ground
+	return out
+func _large_terrain()->void:
+	var count:=clampi(OS.get_processor_count()-2,1,6)
+	var bands:=[]
+	for i in count:
+		var job:=_band.bind(seed_value,world,Grid.W,i*Grid.H/count,(i+1)*Grid.H/count)
+		var worker:=Thread.new()
+		if worker.start(job)==OK: bands.append(worker)
+		else: bands.append(job.call())
+	var joined:=PackedByteArray()
+	for i in count:
+		var band:PackedByteArray=bands[i].wait_to_finish() if bands[i] is Thread else bands[i]
+		joined.append_array(band); progress=int(40.*(i+1)/count)
+	g.terr=joined
 	# A narrow, irregular strand follows the waterline.
 	for y in range(2,Grid.H-2):
 		for x in range(2,Grid.W-2):
@@ -595,7 +691,9 @@ func _parcels()->void:
 			if rng.randf()<.44: continue
 			var a:Vector2i=group[j]; var b:Vector2i=group[rng.randi_range(0,j)]
 			var temp:String=lots[a]; lots[a]=lots[b]; lots[b]=temp
+	var built:=0
 	for pos in lots:
+		built+=1; progress=46+int(22.*built/lots.size())
 		var point:=Atlas.corner(pos.x,pos.y)+Vector2i(9,9)
 		var x:=point.x; var y:=point.y; var k:String=lots[pos]
 		for yy in range(y-1,y+39):

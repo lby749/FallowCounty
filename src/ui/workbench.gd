@@ -190,6 +190,7 @@ func _detail(b:VBoxContainer,r:PackedStringArray,p:Dictionary)->void:
 	var why:=label(p.why if q.disabled else tr("Ready to make"),13,Kit.WARN if q.disabled else Kit.GOOD,285)
 	why.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	b.add_child(Kit.hbox([why,q,five]))
+	if p.short>0: b.add_child(label(tr("Track this recipe to highlight missing supplies while searching."),12,Kit.DIM,495))
 func _select(key:String)->void:
 	chosen=key; ui.wins.craft.refresh()
 func _mark(place:Dictionary)->void:

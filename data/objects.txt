@@ -115,3 +115,5 @@ fc_pack|Canvas Rucksack|qs_Backpack|1|1|.59|0|cont=sealed:38;field=1;tint=7c9b66
 fc_tote|Supply Case|ks_box|1|1|.56|0|cont=sealed:56;field=1;tint=b18b55
 fc_kit|Field Pack|ks_bedroll-packed|1|1|.39|0|cont=sealed:45;field=1;tint=667a8c
 archery_target|Practice Target|fc_target|1|1|1.68|1|bullseye=1;mat=rag*2,twigs*2
+linebench|Production bench|ks_workbench|2|1|.98|1|cont=crate:90;machine=1;power=.65;craft=1;tint=507579;mat=plank*2,scrapmetal*2
+linebin|Line warehouse|zk_ChestSpecial|1|1|.9|1|cont=crate:250;depot=1;tint=bea55d;mat=plank*2

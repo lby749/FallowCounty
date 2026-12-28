@@ -4,7 +4,7 @@ const Workshop=preload("res://src/sim/workshop.gd")
 var workshop:Workshop
 const Outbreak=preload("res://src/sim/outbreak.gd")
 var outbreak:Outbreak
-const DEF:={"spawn_site":0,"origin":1,"world":1,"grace":1,"age_days":0,"zpop":1.0,"zspeed":1.0,"zsense":1.0,"rush":4.0,"zmax":260,"loot":1.0,"season":0,"weather":1.0,"infect":1,"power":1.0,"water":1.0,"needs":1.0,"xp":1.0,"decay":1.0,"migrate":1.0,"respawn":.4,"permadeath":0,"kit":1,"seed":0,"day_len":40.0,"start":0,"npcs":54}
+const DEF:={"spawn_site":0,"origin":1,"world":1,"grace":1,"age_days":0,"zpop":1.0,"zspeed":1.0,"zsense":1.0,"rush":4.0,"zmax":260,"loot":1.0,"season":0,"weather":1.0,"infect":1,"power":1.0,"water":1.0,"needs":1.0,"xp":1.0,"decay":1.0,"migrate":1.0,"respawn":.4,"permadeath":0,"kit":1,"seed":0,"day_len":25.0,"start":0,"npcs":64}
 var cfg:=DEF.duplicate()
 const Trails=preload("res://src/sim/trails.gd")
 var trails:Trails
@@ -38,6 +38,21 @@ func _frame(gr:Grid)->void:
 	var f:=SpotLight3D.new(); f.spot_range=24; f.spot_angle=38; f.spot_attenuation=.55; f.spot_angle_attenuation=.7; f.light_energy=26; f.light_color=Color(1,.94,.8); f.shadow_enabled=true; f.light_specular=0; f.position=Vector3(0,2.1,.45); f.rotation=Vector3(-.36,PI,0); f.visible=false; player.hum.add_child(f); player.flashlight=f
 	var o:=OmniLight3D.new(); o.omni_range=9; o.light_energy=3.2; o.light_color=Color(1,.84,.6); o.position=Vector3(0,1.3,.3); o.light_specular=0; o.visible=false; player.hum.add_child(o); player.lantern=o
 	var ow:=OmniLight3D.new(); ow.omni_range=5.5; ow.light_energy=0.0; ow.light_color=Color(.75,.82,1); ow.position=Vector3(0,2.6,0); ow.light_specular=0; player.hum.add_child(ow); aura=ow
+signal loading_step(value:int,label:String)
+var load_task:=-1
+func _background(job:Callable,source:RefCounted,low:int,high:int,label:String,heartbeat:=Callable())->void:
+	load_task=WorkerThreadPool.add_task(job,true,"County "+label)
+	var previous:=-1
+	while not WorkerThreadPool.is_task_completed(load_task):
+		var amount:int=source.progress
+		if amount!=previous:
+			previous=amount
+			var section:=label
+			if source is WorldGen and low==3: section="Terrain and rivers" if amount<43 else ("Roads and buildings" if amount<71 else "Forests and trails")
+			loading_step.emit(low+int((high-low)*amount*.01),section)
+		if heartbeat.is_valid(): heartbeat.call()
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(load_task); load_task=-1
 func new_game(c:Dictionary,ch:Dictionary)->void:
 	cfg=DEF.duplicate(); cfg.merge(c,true)
 	cfg.world=clampi(int(cfg.world),0,5)
@@ -48,7 +63,18 @@ func new_game(c:Dictionary,ch:Dictionary)->void:
 	cfg.population_scale=[1.,2.25,1.9,2.8,1.72,8.65][cfg.world]
 	if int(cfg.seed)==0: cfg.seed=randi()%99999+1
 	cfg.rush=clampf(float(cfg.rush),0,100)
-	rng.seed=int(cfg.seed); _frame(Grid.new()); gen=WorldGen.new(); gen.run(g,int(cfg.seed),int(cfg.world),int(cfg.spawn_site)>0)
+	rng.seed=int(cfg.seed); var fresh:=Grid.new(); gen=WorldGen.new(); gen.stream=cfg.world!=0
+	await _background(gen.run.bind(fresh,int(cfg.seed),int(cfg.world),int(cfg.spawn_site)>0),gen,3,49,"Terrain and rivers")
+	loading_step.emit(50,"Vehicles and supplies"); await get_tree().process_frame
+	g=fresh
+	var near:=Vector2.ZERO
+	if gen.stream:
+		if cfg.spawn_site>=5: near=WorldGen.Atlas.site_anchor(gen.world,cfg.spawn_site)
+		else:
+			var first:=_choose_house(int(ch.get("start",cfg.start)))
+			initial_house=first.id; near=Vector2(first.x+first.w*.5,first.y+first.h*.5)
+		await _background(gen.warm.bind(near),gen,50,60,"Starting area")
+	_frame(fresh)
 	if cfg.world in [4,5]:
 		cfg.alpine=true
 		g.make_ridge(gen.margin())
@@ -56,7 +82,12 @@ func new_game(c:Dictionary,ch:Dictionary)->void:
 	if cfg.spawn_site>=5: gen.clear_trailhead(int(cfg.spawn_site))
 	view.paint=gen.lines; view.setup(g,gen.trees,gen.signs); sim.roll()
 	for q in gen.cars: cars.add(q[0],q[1],q[2],q[3],q[4])
-	nav.build()
+	if gen.stream:
+		nav.begin_local()
+		var local_cell:=Grid.ci(int(near.x),int(near.y))
+		nav._span(local_cell,local_cell,2)
+	else: await _background(nav.build,nav,54,84,"Walking routes")
+	loading_step.emit(85,"Survivors and supplies"); await get_tree().process_frame
 	for f in g.objs.values():
 		if f.def=="coop": f.st.hens=rng.randi_range(2,4); f.st.health=70
 		if f.has("lock"): f.st.locked=rng.randf()<.75
@@ -71,6 +102,7 @@ func new_game(c:Dictionary,ch:Dictionary)->void:
 	npcs.populate(int(cfg.npcs))
 	start_bld=safe_bld
 	if int(cfg.kit)==1 and start_bld>0: _starter_cloth()
+	loading_step.emit(91,"Local leads"); await get_tree().process_frame
 	p.stats.born=time; trails.setup(); trails.scatter_roads(); sim.gc=sim.cloud; sim.snow=.62 if int(cfg.season)==3 else 0.0; sim.minute(); relight(); _begin()
 ## occupation, traits, clothes and starting kit
 func make_char(ch:Dictionary)->void:
@@ -97,23 +129,8 @@ func make_char(ch:Dictionary)->void:
 		p.equip(weapon,"primary")
 	for pair in [[1,"flashlight"],[2,"waterbottle"],[3,"beans"],[4,"bandage"]]:
 		if p.find(func(i): return i.id==pair[1])!=null: p.hot[pair[0]]=pair[1]
-func _spawn_point(k:int)->void:
-	if int(cfg.spawn_site)>=5:
-		var wild:=WorldGen.Atlas.site_anchor(gen.world,int(cfg.spawn_site))
-		var best_tile:=-1
-		var weight:=INF
-		for y in range(int(wild.y)-10,int(wild.y)+11):
-			for x in range(int(wild.x)-10,int(wild.x)+11):
-				var tile:=Grid.ci(x,y)
-				if g.bld[tile]>0 or g.terr[tile]>3 or g.at.has(tile) or not nav.star.has_point(tile): continue
-				if nav.star.get_point_connections(tile).size()<3: continue
-				var distance:=wild.distance_squared_to(Vector2(x,y))
-				if distance<weight: weight=distance; best_tile=tile
-		if best_tile>=0:
-			var here:=Grid.cell_of(best_tile)
-			player.x=here.x+.5; player.z=here.y+.5; safe_bld=-1
-			player.known.wild_start=Vector2(player.x,player.z)
-			return
+var initial_house:=-1
+func _choose_house(k:int)->Dictionary:
 	var b:Dictionary; var pl:String={0:"h_",1:"h_",2:"apartment",3:"h_farm",4:"h_cabin",5:"factory",6:"warehouse",7:"autoshop"}[k]; var c:=[]
 	for q in g.blds.slice(1): if q.plan.begins_with(pl) and (k!=0 or not q.plan in ["h_farm","h_cabin"]): c.append(q)
 	if c.is_empty():
@@ -138,6 +155,27 @@ func _spawn_point(k:int)->void:
 			var dist:=anchor.distance_squared_to(Vector2(house.x,house.y))
 			if dist<nearest: nearest=dist; b=house
 	if b.is_empty(): b=c[rng.randi()%c.size()]
+	return b
+func _spawn_point(k:int)->void:
+	if int(cfg.spawn_site)>=5:
+		var wild:=WorldGen.Atlas.site_anchor(gen.world,int(cfg.spawn_site))
+		var best_tile:=-1
+		var weight:=INF
+		for y in range(int(wild.y)-10,int(wild.y)+11):
+			for x in range(int(wild.x)-10,int(wild.x)+11):
+				var tile:=Grid.ci(x,y)
+				if g.bld[tile]>0 or g.terr[tile]>3 or g.at.has(tile) or not nav.star.has_point(tile): continue
+				if nav.star.get_point_connections(tile).size()<3: continue
+				var distance:=wild.distance_squared_to(Vector2(x,y))
+				if distance<weight: weight=distance; best_tile=tile
+		if best_tile>=0:
+			var here:=Grid.cell_of(best_tile)
+			player.x=here.x+.5; player.z=here.y+.5; safe_bld=-1
+			player.known.wild_start=Vector2(player.x,player.z)
+			return
+	var site:=int(cfg.spawn_site)
+	var b:Dictionary=g.blds[initial_house] if initial_house>0 else _choose_house(k)
+	initial_house=-1
 	safe_bld=b.id
 	# Prefer an open space near the middle of the living room. The old scan
 	# selected its final tile, typically a corner behind a wardrobe.
@@ -199,6 +237,9 @@ func _begin()->void:
 	for q in 60: view.update(stage.target,-1,0,4); if view.chunks.size()>=81: break
 ## background jobs hold references into the grid: always let them finish before anything is freed
 func _join()->void:
+	if detail_task>=0: WorkerThreadPool.wait_for_task_completion(detail_task); detail_task=-1
+	detail_worker=null; prepared.clear()
+	if load_task>=0: WorkerThreadPool.wait_for_task_completion(load_task); load_task=-1
 	if nav and nav.ff_task>=0: WorkerThreadPool.wait_for_task_completion(nav.ff_task); nav.ff_task=-1
 	if vis and vis.task>=0: WorkerThreadPool.wait_for_task_completion(vis.task); vis.task=-1
 	if view and is_instance_valid(view):
@@ -227,6 +268,7 @@ func close()->void:
 	for b in sfx.beds: sfx.beds[b][0].stop(); sfx.beds[b][1]=0.0
 # ---- frame --------------------------------------------------------------------------------------------------------
 var walk_forward:=Vector2.ZERO
+var steering_pointer:=Vector2.INF
 func controls()->Dictionary:
 	if ui and ui.typing(): return {"move":Vector2.ZERO,"aim":false,"run":false,"sprint":false,"thr":0.0,"steer":0.0,"brake":false}
 	var v:=Input.get_vector("left","right","up","down")
@@ -241,10 +283,16 @@ func controls()->Dictionary:
 		elif face.is_finite() and not face.is_zero_approx(): walk_forward=face.normalized()
 		elif walk_forward.is_zero_approx(): walk_forward=forward
 		forward=walk_forward
-	else: walk_forward=Vector2.ZERO
+		# Let the last steering input own the heading until the cursor actually moves.
+		if ui and v!=Vector2.ZERO: steering_pointer=ui.pointer
+		elif ui and steering_pointer.is_finite():
+			if ui.pointer.distance_squared_to(steering_pointer)>36. or ui.aiming: steering_pointer=Vector2.INF
+			else: face=Vector2.ZERO
+	else:
+		walk_forward=Vector2.ZERO; steering_pointer=Vector2.INF
 	var right:=Vector2(-forward.y,forward.x)
 	var travel:=right*v.x-forward*v.y
-	return {"move":travel,"face":face,"guided":guided,"aim":ui.aiming if ui else false,"run":Input.is_action_pressed("run"),"sprint":Input.is_action_pressed("run"),"thr":Input.get_axis("down","up"),"steer":Input.get_axis("right","left"),"brake":Input.is_action_pressed("shove")}
+	return {"move":travel,"face":face,"guided":guided,"forward":forward,"back":guided and v.y>.01,"aim":ui.aiming if ui else false,"run":Input.is_action_pressed("run"),"sprint":Input.is_action_pressed("run"),"thr":Input.get_axis("down","up"),"steer":Input.get_axis("right","left"),"brake":Input.is_action_pressed("shove")}
 func _process(dt:float)->void:
 	if player==null: return
 	real+=dt; dt=minf(dt,.05)
@@ -256,7 +304,71 @@ func _process(dt:float)->void:
 			if not online() or (not client() and net.all_asleep()): _sleep_tick(dt)
 			else: _rouse()
 		for q in n: _step(dt,c)
+	if not gen.pending.is_empty(): stream_nearby()
 	var tp:=Time.get_ticks_usec(); _present(dt); perf.present=Time.get_ticks_usec()-tp
+var detail_worker:WorldGen
+var detail_task:=-1
+var prepared:=[]
+func stream_nearby(all:=false)->void:
+	if gen.pending.is_empty(): return
+	if not detail_worker: detail_worker=gen.worker_copy()
+	var pos:=Vector2(player.x,player.z)
+	gen.prioritize(pos)
+	var deadline:=Time.get_ticks_usec()+2200
+	gen.reserved.clear()
+	gen.reserved[Grid.ci(int(pos.x),int(pos.y),player.l)]=true
+	for n in npcs.L: gen.reserved[Grid.ci(int(n.x),int(n.z),n.l)]=true
+	for z in zeds.L: gen.reserved[Grid.ci(int(z.x),int(z.z),z.l)]=true
+	for cell in ground: gen.reserved[cell]=true
+	while not gen.pending.is_empty():
+		if prepared.is_empty():
+			if detail_task>=0:
+				if not all and not WorkerThreadPool.is_task_completed(detail_task): return
+				WorkerThreadPool.wait_for_task_completion(detail_task); detail_task=-1
+				prepared=detail_worker.completed_regions.duplicate()
+			else:
+				var batch:=[]
+				while batch.size()<12 and not gen.order.is_empty():
+					var tile:Vector2i=gen.order.pop_back()
+					if gen.pending.has(tile): batch.append(tile)
+				if batch.is_empty(): return
+				detail_task=WorkerThreadPool.add_task(detail_worker.prepare_batch.bind(batch),false,"Nearby terrain")
+				if not all: return
+				continue
+		var work:Array=prepared.pop_front()
+		var region:Vector2i=work[0]
+		gen.pending.erase(region)
+		var first:=g.next_obj; var old_size:=gen.trees.size()
+		for o:WObj in work[1]:
+			var blocked:=false
+			for cell in o.cells():
+				if g.at.has(cell) or g.solid[cell] or gen.reserved.has(cell): blocked=true; break
+			if blocked: continue
+			o.id=g.next_obj; g.next_obj+=1; g.put(o)
+		for tree in work[2]:
+			var cell:=Grid.ci(int(tree[1]),int(tree[2]))
+			if g.at.has(cell) or g.bld[cell] or g.solid[cell] or gen.reserved.has(cell) or g.fl[cell]: continue
+			if tree[0]!=3: g.solid[cell]=1
+			gen.trees.append(tree)
+		var roll:=RandomNumberGenerator.new(); roll.seed=hash([cfg.seed,region,"fixtures"])
+		for id in range(first,g.next_obj):
+			var o:WObj=g.objs.get(id)
+			if not o: continue
+			if o.has("lock"): o.st.locked=roll.randf()<.75
+			if o.has("light") and not o.has("street") and roll.randf()<.35: o.st.on=true
+			sim.track(o)
+		for i in range(old_size,gen.trees.size()):
+			var tree:Array=gen.trees[i]; var x:=int(tree[1]); var z:=int(tree[2])
+			var cell:=Grid.ci(x,z); var key:=Grid.ck(x>>4,z>>4)
+			if tree[0]!=3:
+				g.trunks[cell]=tree
+				if nav.ready_cells.has(region): g.nav_dirty.append(cell)
+			if not view.tree_by.has(key): view.tree_by[key]=[]
+			view.tree_by[key].append(tree)
+			if view.chunks.has(key): view._unload(key)
+		if not all and not gen.pending.is_empty() and Time.get_ticks_usec()>=deadline: break
+	if gen.pending.is_empty(): detail_worker=null; gen.order.clear()
+	if all: nav.flush()
 func _step(dt:float,c:Dictionary)->void:
 	var t0:=Time.get_ticks_usec(); var p:=player; nav.budget=5; nav.flush(); player.tick(dt,c); var t1:=Time.get_ticks_usec(); zeds.tick(dt) if not client() else net.ztick(dt); var t2:=Time.get_ticks_usec(); npcs.tick(dt) if not client() else net.ntick(dt); cars.tick(dt,c); var t3:=Time.get_ticks_usec()
 	_slow-=dt
@@ -268,7 +380,7 @@ func _step(dt:float,c:Dictionary)->void:
 		for q in 12: if time<net.htime and player!=null: tick_minute()
 	while _min>=1.0: _min-=1.0; tick_minute()
 	perf={"player":t1-t0,"zeds":t2-t1,"actors":t3-t2,"sim":Time.get_ticks_usec()-t3}
-func tick_minute()->void:
+func tick_minute(testing:=false)->void:
 	time+=1; outbreak.update(); var p:=player
 	if client():
 		if sleeping and o_q(): p.body.fatigue-=.03
@@ -283,6 +395,7 @@ func tick_minute()->void:
 	if p.body.hp<=0 and not over: die()
 	if int(time)%30==0 and sim.day()>1:
 		for e in [[3,"Three days alive"],[7,"One week alive"],[14,"Two weeks alive"],[30,"A month alive"]]: if sim.day()-p.stats.born/1440.0>=e[0]: achieve(e[1])
+	if testing: return
 	auto_t+=1; if auto_t>720 and not sleeping: auto_t=0; save_game("autosave")
 func _mood(dt:float)->void:
 	var p:=player; var n:=0; var cl:=0
@@ -294,7 +407,7 @@ func _mood(dt:float)->void:
 	p.body.panic=move_toward(p.body.panic,goal if p.body.calm<20 else goal*.4,dt*(16 if goal>p.body.panic else 5)); if n>2: p.body.stress=minf(100,p.body.stress+dt*.12*n*.3); p.body.bored=maxf(0,p.body.bored-dt*2)
 func _steady()->void:
 	var p:=player; stage.hero=Vector2(.6,1.1) if p.car==null else Vector2(2.6,2.0)
-	if p.car==null: p.hum.position=Vector3(p.x,p.y,p.z)+stage.body
+	if p.car==null: p.hum.position=Vector3(p.x,p.y+p.lift,p.z)+stage.body
 	else: p.car.vis.position=Vector3(p.car.x,p.car.vis.position.y,p.car.z)+Vector3(stage.body.x,0,stage.body.z)
 ## Only a transparent aperture in the tile being touched permits deliberate peeking.
 ## The real indoor state and every interaction continue to use the player's feet.
@@ -311,7 +424,7 @@ func aperture()->int:
 		if value>score: score=value; chosen=j
 	return chosen
 func _present(dt:float)->void:
-	var p:=player; p.hum.position=Vector3(p.x,p.y,p.z); p.hum.rotation.y=p.yaw; var ci:=Grid.ci(clampi(int(p.x),0,Grid.W-1),clampi(int(p.z),0,Grid.W-1),p.l); indoors=g.roofed[ci]==1 and p.car==null; var b:=g.bld[ci%Grid.N]; in_bld=b if b>0 and (indoors or p.l>0) else -1
+	var p:=player; p.hum.position=Vector3(p.x,p.y+p.lift,p.z); p.hum.rotation.y=p.yaw; var ci:=Grid.ci(clampi(int(p.x),0,Grid.W-1),clampi(int(p.z),0,Grid.W-1),p.l); indoors=g.roofed[ci]==1 and p.car==null; var b:=g.bld[ci%Grid.N]; in_bld=b if b>0 and (indoors or p.l>0) else -1
 	night=stage.light(sim.hour(),sim.gc,sim.yday()/WorldSim.YEAR); view.night=night; aura.light_energy=night*.65+(.56*(1.0-night) if indoors else .0)
 	if view_fx.bolt>0: stage.env.ambient_light_energy+=view_fx.bolt*1.6
 	view.camera_yaw=stage.yaw
@@ -320,12 +433,12 @@ func _present(dt:float)->void:
 	inspection=aperture() if looking else -1
 	var visual_bld:=g.bld[inspection] if inspection>=0 else in_bld
 	view.peek(inspection,Vector3(p.x,p.y,p.z))
-	view.update(Vector3(p.x,p.y,p.z),visual_bld,p.l); view.display_items(self); _ground_visibility(); vis.update(Vector3(p.x,p.y,p.z),p.l,46.0)
+	view.update(Vector3(p.x,p.y,p.z),visual_bld,p.l); view.display_items(self); _ground_visibility(); vis.update(Vector3(p.x,p.y,p.z),p.l,65.0 if stage.immersive else 46.0)
 	if stage.immersive: stage.perspective(self,dt)
 	else: stage.follow(Vector3(p.x,p.y,p.z),dt,Vector3(p.aim_at.x-p.x,0,p.aim_at.z-p.z)*.14 if p.aim else Vector3.ZERO)
 	_steady()
 	_lamp-=dt; if _lamp<=0: _lamp=.7; _lit()
-	var li:Item=p.eq.get("light"); var torch:=li!=null and li.on and li.charge>0; see_far=lerpf(40.0,10.0 if not torch else 21.0,clampf(night*1.15,0,1))*(1.0-sim.gf*.62)*(1.0-sim.gr*.18)*(1.0+p.body.f("sight")); if p.car and p.car.lamp: see_far=maxf(see_far,26)
+	var li:Item=p.eq.get("light"); var torch:=li!=null and li.on and li.charge>0; see_far=lerpf(59.0 if stage.immersive else 40.0,10.0 if not torch else 21.0,clampf(night*1.15,0,1))*(1.0-sim.gf*.62)*(1.0-sim.gr*.18)*(1.0+p.body.f("sight")); if p.car and p.car.lamp: see_far=maxf(see_far,26)
 	zed_weather=1.0-sim.snow*.22; zeds.draw(crowd,dt); view_fx.tick(dt); sfx.tick(dt)
 	var sea:=sim.yday()/WorldSim.YEAR; var au:=clampf(1.0-absf(sea-.66)*7.0,0,1); var sc:=Color(.60,.66,.38).lerp(Color(.56,.58,.36),clampf(1.0-absf(sea-.4)*5,0,1)).lerp(Color(.78,.52,.26),au); if sea>.75 or sea<.03: sc=Color(.62,.54,.36)
 	var leaf:=1.0; if sea>.66: leaf=clampf(1.0-(sea-.66)*10.0,.0,1.0)
@@ -866,13 +979,23 @@ func pack()->Dictionary:
 	for c in cars.L: for i in c.occ: gs.solid[i]=0
 	var ob:=[]; for o in g.objs.values(): ob.append([o.id,o.def,o.x,o.y,o.l,o.r,o.v,o.centre,o.st,o.cont.save() if o.cont else null])
 	var gd:={}; for k in ground: gd[k]=ground[k].save()
-	var d:={"ver":3,"ridge":g.ridge,"districts":gen.districts,"bridges":gen.bridges,"outbreak":outbreak.save(),"roadside":trails.roadside,"world_id":world_id,"slot":slot,"start_bld":start_bld,"rng_state":rng.state,"cfg":cfg,"preset":preset,"time":time,"grid":gs,"objs":ob,"trees":view.gen_trees,"signs":gen.signs,"lines":gen.lines,"player":player.save(),"zeds":zeds.save(),"npcs":npcs.save(),"cars":cars.save(),"sim":sim.save(),"ground":gd,"marks":marks,"foraged":foraged,"home":home.id if home else 0,"safe":safe_bld,"heat":sound_heat,"stains":view_fx.data,"in_car":player.car.id if player.car else 0,"last_call":last_call,"guests":guests}
+	var d:={"ver":3,"pending_regions":gen.pending,"lots":gen.lots if not gen.pending.is_empty() else {},"ridge":g.ridge,"districts":gen.districts,"bridges":gen.bridges,"outbreak":outbreak.save(),"roadside":trails.roadside,"world_id":world_id,"slot":slot,"start_bld":start_bld,"rng_state":rng.state,"cfg":cfg,"preset":preset,"time":time,"grid":gs,"objs":ob,"trees":view.gen_trees,"signs":gen.signs,"lines":gen.lines,"player":player.save(),"zeds":zeds.save(),"npcs":npcs.save(),"cars":cars.save(),"sim":sim.save(),"ground":gd,"marks":marks,"foraged":foraged,"home":home.id if home else 0,"safe":safe_bld,"heat":sound_heat,"stains":view_fx.data,"in_car":player.car.id if player.car else 0,"last_call":last_call,"guests":guests}
 	return d
+class SaveReader extends RefCounted:
+	var progress:=0
+	var result:={}
+	func read_file(path:String)->void:
+		var f:=FileAccess.open_compressed(path,FileAccess.READ,FileAccess.COMPRESSION_ZSTD)
+		if not f: return
+		progress=28
+		var payload=f.get_var(); f.close()
+		progress=80
+		if payload is Dictionary and Grid.saved_size(payload)>0: result=payload
 func load_game(s:String)->bool:
-	var f:=FileAccess.open_compressed(save_path(s),FileAccess.READ,FileAccess.COMPRESSION_ZSTD); if f==null: return false
-	var d=f.get_var(); f.close()
-	if not d is Dictionary or Grid.saved_size(d)==0: return false
-	unpack(d,s); return true
+	var reader:=SaveReader.new()
+	await _background(reader.read_file.bind(save_path(s)),reader,8,19,"Reading world")
+	if reader.result.is_empty(): return false
+	await unpack(reader.result,s); return true
 func unpack(d:Dictionary,s:="",heartbeat:=Callable())->void:
 	var id:=str(d.get("world_id",""))
 	if id.length()==24 and id.is_valid_hex_number(false): world_id=id
@@ -883,16 +1006,31 @@ func unpack(d:Dictionary,s:="",heartbeat:=Callable())->void:
 	if not d.cfg.has("rush"): cfg.rush=0.0
 	if not d.cfg.has("grace"): cfg.grace=0
 	time=d.time; rng.seed=int(cfg.seed); rng.state=d.get("rng_state",rng.state); var gr:=Grid.new(); for k in GK: gr.set(k,d.grid[k])
-	for l in Grid.LV: for i in Grid.N: var q:=l*Grid.N+i; if gr.en[q]: gr.refresh_edge(q*2)
-	for l in Grid.LV: for i in Grid.N: var q:=l*Grid.N+i; if gr.ew[q]: gr.refresh_edge(q*2+1)
+	loading_step.emit(20,"Restoring doors and windows"); await get_tree().process_frame
+	for l in Grid.LV:
+		for i in Grid.N:
+			var q:=l*Grid.N+i
+			if gr.en[q]: gr.refresh_edge(q*2)
+			if gr.ew[q]: gr.refresh_edge(q*2+1)
+		loading_step.emit(23+3*l,"Restoring doors and windows"); await get_tree().process_frame
 	if cfg.get("alpine",false) and cfg.world in [4,5]:
 		gr.make_ridge(WorldGen.Atlas.SHIFT if cfg.world==5 else Vector2i.ZERO)
 		if d.get("ridge") is PackedFloat32Array and d.ridge.size()==gr.ridge.size(): gr.ridge=d.ridge
-	_frame(gr); gen=WorldGen.new(); gen.g=gr; gen.world=int(cfg.world); gen.seed_value=int(cfg.seed); gen.districts=d.get("districts",[]); gen.bridges=d.get("bridges",[]); gen.signs=d.signs; gen.lines=d.lines; gen.trees=d.trees
+	loading_step.emit(30,"Restoring objects"); await get_tree().process_frame
+	# Rebuild the complete object index before attaching any live scene listeners.
 	for e in d.objs:
 		var o:=WObj.new(); o.id=e[0]; o.def=e[1]; o.x=e[2]; o.y=e[3]; o.l=e[4]; o.r=e[5]; o.v=e[6]; o.centre=e[7]; o.st=e[8]; if e[9]: o.cont=ItemBox.load_from(e[9]); o.cont.holder=o
 		gr.put(o)
-	view.paint=gen.lines; view.setup(gr,gen.trees,gen.signs); cars.load_from(d.cars); nav.build(heartbeat); sim.load_from(d.sim); player.load_from(d.player); zeds.load_from(d.zeds); npcs.load_from(d.npcs); outbreak.load_from(d.get("outbreak",{}))
+	_frame(gr); gen=WorldGen.new(); gen.g=gr; gen.world=int(cfg.world); gen.seed_value=int(cfg.seed); gen.districts=d.get("districts",[]); gen.bridges=d.get("bridges",[]); gen.signs=d.signs; gen.lines=d.lines; gen.trees=d.trees
+	view.paint=gen.lines; view.setup(gr,gen.trees,gen.signs); cars.load_from(d.cars)
+	gen.pending=d.get("pending_regions",{}); gen.lots=d.get("lots",{}); gen.stream=not gen.pending.is_empty()
+	if gen.world!=0:
+		nav.begin_local()
+		var origin:=Grid.ci(clampi(int(d.player.x),1,Grid.W-2),clampi(int(d.player.z),1,Grid.H-2))
+		nav._span(origin,origin,2)
+	else: await _background(nav.build,nav,38,90,"Walking routes",heartbeat)
+	loading_step.emit(91,"Survivors and supplies"); await get_tree().process_frame
+	sim.load_from(d.sim); player.load_from(d.player); zeds.load_from(d.zeds); npcs.load_from(d.npcs); outbreak.load_from(d.get("outbreak",{}))
 	ground.clear(); gnodes.clear(); for k in d.ground: ground[k]=ItemBox.load_from(d.ground[k]); ground_changed(k)
 	marks=d.marks; foraged=d.foraged; home=gr.objs.get(d.home); safe_bld=d.safe; start_bld=d.get("start_bld",safe_bld); sound_heat=d.heat; view_fx.restore(d.stains); last_call=d.last_call; slot=s if s!="autosave" and s!="" and not s.begins_with("auto_") else str(d.get("slot",""))
 	if slot.is_empty() or slot.get_file()!=slot or (FileAccess.file_exists(save_path(slot)) and not belongs_here(slot)): slot=next_slot()

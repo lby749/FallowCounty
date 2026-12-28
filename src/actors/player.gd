@@ -5,6 +5,44 @@ const SLOTS:=["head","top","hands","legs","feet","back","primary","light"]
 var G:Game
 var x:=0.0; var z:=0.0; var y:=0.0; var l:=0; var yaw:=0.0
 var vx:=0.0; var vz:=0.0
+var retreat_exhausted:=false
+var jump_time:=0.
+var lift:=0.
+var jump_cooldown:=0.
+var vault_edge:=-1
+var takeoff:=Vector2.ZERO
+var touchdown:=Vector2.ZERO
+const FLIGHT:=.54
+func jump()->void:
+	if dead or car!=null or busy() or jump_cooldown>0 or G.paused or G.sleeping or G.build or swing_t>=0 or shove>.45: return
+	if body.stamina<8: G.say(tr("Too tired to jump."),"warn"); return
+	if G.g.stair[Grid.ci(int(x),int(z),l)]!=0: return
+	var dir:=Vector2(sin(yaw),cos(yaw))
+	var d:= (1 if dir.x>0 else 3) if absf(dir.x)>absf(dir.y) else (0 if dir.y>0 else 2)
+	var edge:=Grid.edge_key(int(x),int(z),l,d)
+	vault_edge=-1
+	if G.g.kind(edge)==Grid.LOWFENCE:
+		if not G.climb_ok(edge) or not G.clear_landing(edge):
+			G.say(tr("Something is in the way."),"warn"); return
+		vault_edge=edge; takeoff=Vector2(x,z)
+		touchdown=Vector2(G.landing(edge))+Vector2(.5,.5)
+	auto=null; resting=null; crouch=false; jump_time=FLIGHT; jump_cooldown=FLIGHT+.16
+	body.stamina-=7.; hum.act("hop",1.,true); G.sfx.at("cloth",x,z,l,-14.)
+func _jump_tick(dt:float)->void:
+	jump_cooldown=maxf(0.,jump_cooldown-dt)
+	if jump_time<=0.: return
+	jump_time=maxf(0.,jump_time-dt)
+	var phase:=1.-jump_time/FLIGHT
+	lift=4.*phase*(1.-phase)*(.68 if vault_edge>=0 else .44)
+	if vault_edge>=0:
+		var tile:=Grid.ci(int(touchdown.x),int(touchdown.y),l)
+		if G.g.solid[tile] or not G.g.walkable(int(touchdown.x),int(touchdown.y),l) or G.g.kind(vault_edge)!=Grid.LOWFENCE:
+			touchdown=takeoff
+		var pos:=takeoff.lerp(touchdown,smoothstep(.06,.93,phase))
+		x=pos.x; z=pos.y; vx=0.; vz=0.
+	if jump_time<=0.:
+		vault_edge=-1; step=0.
+		G.sfx.at("step_"+surface(),x,z,l,-11.); G.noise(x,z,l,5.,"landing")
 var body:=Body.new()
 var inv:=ItemBox.new("inv",50.0)
 var eq:={}
@@ -188,14 +226,14 @@ func _run_action(dt:float)->void:
 # ---- frame --------------------------------------------------------------------------------------------------
 # Gait thresholds also control stamina, sound and stealth. Even a brisk walk stays quiet.
 const WALK_SPEED:=3.65
-const RUN_SPEED:=6.05
-const SPRINT_SPEED:=8.1
+const RUN_SPEED:=4.62
+const SPRINT_SPEED:=5.55
 const STROLL:=4.12
-const JOG:=7.05
+const JOG:=5.22
 func tick(dt:float,ctl:Dictionary)->void:
 	if toss_cd>0 or not projectiles.is_empty(): _toss_tick(dt)
 	if not flights.is_empty(): _arrow_tick(dt)
-	if dead or car!=null: draw_strength=0.
+	if dead or car!=null: draw_strength=0.; jump_time=0.; lift=0.; vault_edge=-1
 	if dead: hum.tick(dt); return
 	var previous_shove:=shove
 	cd-=dt; shove-=dt
@@ -206,7 +244,9 @@ func tick(dt:float,ctl:Dictionary)->void:
 		if act or queue.size()>0: _run_action(dt)
 		return
 	hum.visible=true
-	var mv:Vector2=ctl.move; var sp:=0.0; var tired:=body.stamina<8 or body.fatigue>92
+	var vaulting:=vault_edge>=0
+	_jump_tick(dt)
+	var mv:Vector2=Vector2.ZERO if vaulting else ctl.move; var sp:=0.0; var tired:=body.stamina<8 or body.fatigue>92
 	if mv!=Vector2.ZERO:
 		if auto: auto=null
 		if act or queue.size()>0: cancel()
@@ -228,29 +268,47 @@ func tick(dt:float,ctl:Dictionary)->void:
 		if active!=bow_item: draw_strength=0.; bow_item=active
 		draw_strength=minf(1.,draw_strength+dt*(1.+body.f("bow"))*(1.+level("firearms")*.025)*body.arm_factor()/float(active.g("draw")))
 	if act or queue.size()>0: _run_action(dt); mv=Vector2.ZERO
+	var enc:=load_weight()/cap(); var slow:=clampf(1.0-maxf(0,enc-1.0)*.7,.25,1.0)*body.leg_factor()*(1.0-body.pain()*.0025)*(1.0-maxf(0,body.sick-40)*.004)
+	var run:bool=ctl.run and not aim and not tired and enc<1.6; var spr:bool=run and ctl.sprint and not aim and body.stamina>18 and enc<1.15 and auto==null
+	# Once exhausted, wait for a fresh run command instead of repeatedly turning at the stamina threshold.
+	if not ctl.get("back",false) or not ctl.run: retreat_exhausted=false
+	elif tired or enc>=1.6: retreat_exhausted=true
+	if retreat_exhausted: run=false; spr=false
+	var rear_input:bool=ctl.get("back",false) and auto==null and mv!=Vector2.ZERO
+	var backward:bool=rear_input and not run
+	var turn_power:=1.
 	var guiding:bool=ctl.get("guided",false) and mv!=Vector2.ZERO and auto==null and not aim and not act
 	if guiding:
 		if shove>.45 or swing_t>=0:
-			mv=Vector2.ZERO
+			if not rear_input: mv=Vector2.ZERO
 		else:
-			var heading:=atan2(mv.x,mv.y)
-			yaw=rotate_toward(yaw,heading,dt*(12.5 if ctl.run else 16.))
-			var alignment:=maxf(0.,cos(angle_difference(yaw,heading)))
-			mv=Vector2(sin(yaw),cos(yaw))*mv.length()*alignment
-	var enc:=load_weight()/cap(); var slow:=clampf(1.0-maxf(0,enc-1.0)*.7,.25,1.0)*body.leg_factor()*(1.0-body.pain()*.0025)*(1.0-maxf(0,body.sick-40)*.004)
-	var run:bool=ctl.run and not aim and not tired and enc<1.6; var spr:bool=run and ctl.sprint and not aim and body.stamina>18 and enc<1.15 and auto==null
-	if mv!=Vector2.ZERO: sp=1.82 if crouch and not spr else (2.16 if aim else (SPRINT_SPEED+level("fitness")*.08 if spr else (RUN_SPEED+level("fitness")*.06 if run else WALK_SPEED)))
+			var desired:Vector2=ctl.forward if backward else mv.normalized()
+			var heading:=atan2(desired.x,desired.y)
+			# Ease into the last few degrees and brake through reversals.
+			var gap:=angle_difference(yaw,heading)
+			var cap_angle:float=(5.15 if run else 6.2)*dt
+			yaw+=clampf(gap*(1.-exp(-dt*12.)),-cap_angle,cap_angle)
+			var alignment:=smoothstep(.12,.96,cos(angle_difference(yaw,heading)))
+			if rear_input: turn_power=alignment
+			else: mv=Vector2(sin(yaw),cos(yaw))*mv.length()*alignment
+	if mv!=Vector2.ZERO: sp=1.82 if crouch and not spr else (2.16 if aim else (SPRINT_SPEED+level("fitness")*.05 if spr else (RUN_SPEED+level("fitness")*.04 if run else WALK_SPEED)))
 	if spr and mv!=Vector2.ZERO: crouch=false
 	if crouch and run and mv!=Vector2.ZERO: sp=2.68
 	if quiet_walk and not run: sp=minf(sp,2.35)
+	if backward: sp=minf(sp,1.15 if crouch else WALK_SPEED*.5)
+	elif rear_input: sp=lerpf(WALK_SPEED*.5,sp,turn_power)
 	var slope:=0.
 	if l==0 and not G.g.ridge.is_empty() and mv.length_squared()>.01:
 		slope=maxf(0.,G.g.altitude(x+mv.x,z+mv.y)-G.g.altitude(x,z))
 		sp*=1.-minf(.26,slope*.37)
 	sp*=slow*(.75 if body.stamina<25 else 1.0)
 	if swing_t>=0 or shove>0: sp*=.35
-	var tv:=mv.limit_length()*sp; var k:=1.0-exp(-dt*(18.0 if tv!=Vector2.ZERO else 24.0)); vx=lerpf(vx,tv.x,k); vz=lerpf(vz,tv.y,k)
-	if guiding:
+	if rear_input and vx*mv.x+vz*mv.y<0.: vx=0.; vz=0.
+	var tv:=mv.limit_length()*sp; var k:=1.0-exp(-dt*(9.0 if run and tv.length_squared()>vx*vx+vz*vz else (18.0 if tv!=Vector2.ZERO else 24.0))); vx=lerpf(vx,tv.x,k); vz=lerpf(vz,tv.y,k)
+	if rear_input:
+		var retreat:=Vector2(vx,vz).limit_length(mv.length()*sp)
+		vx=retreat.x; vz=retreat.y
+	elif guiding:
 		var facing:=Vector2(sin(yaw),cos(yaw))
 		var along:=maxf(0.,Vector2(vx,vz).dot(facing))
 		vx=facing.x*along; vz=facing.y*along
@@ -274,7 +332,10 @@ func tick(dt:float,ctl:Dictionary)->void:
 	elif aim or swing_t>=0: yaw=lerp_angle(yaw,atan2(aim_at.x-x,aim_at.z-z),1.0-exp(-dt*16))
 	elif guiding: pass
 	elif face.is_finite() and not act and not auto and not resting:
-		if face!=Vector2.ZERO: yaw=lerp_angle(yaw,atan2(face.x,face.y),1.-exp(-dt*(8.+16.*face.length())))
+		if face!=Vector2.ZERO:
+			var delta_yaw:=angle_difference(yaw,atan2(face.x,face.y))
+			var max_turn:=dt*(4.5+3.5*face.length())
+			yaw+=clampf(delta_yaw*(1.-exp(-dt*13.)),-max_turn,max_turn)
 	elif spd>.2 and not act: yaw=lerp_angle(yaw,atan2(vx,vz),1.0-exp(-dt*17))
 	if slope>0.: body.stamina=maxf(0.,body.stamina-dt*spd*slope*1.55)
 	# stamina and noise
@@ -283,7 +344,7 @@ func tick(dt:float,ctl:Dictionary)->void:
 	elif spd>STROLL: body.stamina-=dt*2.4*fit*maxf(1,enc); exert=maxf(exert,.6); gain("fitness",dt*.12)
 	else: body.stamina+=dt*(1.+body.f("recovery"))*(5.5 if spd<.1 else 2.6)*(1.0-body.fatigue*.006)*(1.6 if resting else 1.0)
 	body.stamina=clampf(body.stamina,0,100)
-	step+=spd*dt
+	if jump_time<=0.: step+=spd*dt
 	if step>(1.05 if spd<STROLL else 1.7):
 		step=0; var sm:=surface(); var q:float=(1.0+body.f("noise"))*(1.0-level("stealth")*.055)*(1.0-(float(eq.feet.g("quiet",0)) if eq.get("feet") else .3)); var rad:=(1.05 if quiet_walk and not run else 1.4 if crouch else (4.6 if spd<STROLL else (10.5 if spd<JOG else 15.0)))*q
 		G.sfx.at("step_"+sm,x,z,l,(-22 if crouch or (quiet_walk and not run) else (-13 if spd<STROLL else -8))); G.noise(x,z,l,rad,"step")
@@ -309,6 +370,7 @@ func tick(dt:float,ctl:Dictionary)->void:
 	elif base=="jog": rate=spd/4.55
 	elif base=="sprint": rate=spd/7.15
 	elif base=="crouch_walk": rate=clampf(spd/1.4,.6,1.55)
+	if rear_input and vx*sin(yaw)+vz*cos(yaw)<-.06 and base in ["walk","crouch_walk"]: rate=-rate
 	hum.play(base,rate)
 	var gun:bool=eq.get("primary")!=null and eq.primary.cat()=="gun"
 	var bow:bool=gun and eq.primary.has("bow")
@@ -331,6 +393,7 @@ func surface()->String:
 	return "wood" if f in [9,10,19] else ("grass" if f in [0,1,2,3,13] else "hard")
 # ---- combat --------------------------------------------------------------------------------------------------
 func attack()->void:
+	if jump_time>0.: return
 	if cd>0 or dead or act or car!=null or shove>.42: return
 	auto=null
 	var w:Item=eq.get("primary")
@@ -396,6 +459,7 @@ func _land()->void:
 func _edge_ahead()->int:
 	var d:=int(posmod(int(roundf(yaw/(PI*.5))),4)); var c:Array=[0,1,2,3]; return Grid.edge_key(int(x),int(z),l,c[d])
 func push()->void:
+	if jump_time>0.: return
 	if shove>0 or dead or act or car!=null or (swing_t>=0 and swing_t<impact_after): return
 	auto=null
 	swing_t=-1.; strike_weapon=null

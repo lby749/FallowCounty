@@ -107,7 +107,7 @@ func news()->void:
 func _choose(key:String)->void:
 	var target:=G.trails.target(key)
 	if not target.is_finite(): return
-	selection=key; G.trails.pin(key)
+	selection=key; G.trails.pin(key,true)
 	_fit_points(Vector2(G.player.x,G.player.z),target)
 	rebuild()
 func _marks()->Array:
@@ -252,7 +252,7 @@ func input(e:InputEvent)->void:
 				for i in _marks().size():
 					var m:Array=_marks()[i]
 					if point(Vector2(m[0],m[1])).distance_to(e.position)<10: tab=2; _mark(i); return
-			G.player.known.waypoint=pos; G.trails.pin("waypoint"); selection="waypoint"; tab=2; rebuild()
+			G.player.known.waypoint=pos; G.trails.pin("waypoint",true); selection="waypoint"; tab=2; rebuild()
 		MOUSE_BUTTON_RIGHT:
 			if not e.pressed: return
 			for m in G.player.known.notes:

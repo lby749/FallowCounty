@@ -187,7 +187,7 @@ var lost:=0
 func _notification(w:int)->void: if w==NOTIFICATION_WM_WINDOW_FOCUS_OUT: lost+=1
 func t_ui()->void:
 	TranslationServer.set_locale("en"); app.to_menu(); await frames(5); await shot("menu"); check("menu: New game",await press("New game")); await shot("presets"); check("menu: preset",await press("Classic")); await shot("sandbox"); check("menu: character",await press("Create character")); await frames(8); check("pick an occupation",await press("Farmer")); check("pick traits",await press("Strong") and await press("Drawbacks") and await press("Weak") and await press("Smoker")); check("opposite traits exclude each other",not "strong" in app.menu.ch.traits and "weak" in app.menu.ch.traits,app.menu.ch.traits); await shot("character")
-	check("menu: begin",await press("Begin")); for q in 400: await frames(1); if app.game and app.game.player and not app.game.paused and app.game.view.chunks.size()>60: break
+	check("menu: begin",await press("Begin")); for q in 24000: await frames(1); if not app.loading and app.game and app.game.player and not app.game.paused and app.game.view.chunks.size()>60: break
 	await frames(100); G=app.game; var p:=G.player; clear_z()
 	for actor in G.npcs.L: actor.then=Callable(); actor.hum.queue_free()
 	G.npcs.L.clear(); check("farmer starts with seeds",p.count("seed_potato")>0); var x0:=p.x; var z0:=p.z; key(KEY_W); await get_tree().create_timer(.6).timeout; key(KEY_W,false); var d1:=Vector2(p.x-x0,p.z-z0).length(); key(KEY_S); await get_tree().create_timer(.6).timeout; key(KEY_S,false); check("WASD moves",d1>.2 or Vector2(p.x-x0,p.z-z0).length()>.2,"%.2f m"%d1)
@@ -205,7 +205,7 @@ func t_ui()->void:
 	var zz:=G.zeds.spawn(p.x+1.0,p.z,p.l); zz.hp=1; G.god=true; await frames(4); await click(G.stage.to_screen(Vector3(zz.x,p.y,zz.z)),1); check("left click swings at a zombie",p.swing_t>=0 or p.cd>0); G.zeds.L.clear(); await frames(5); await tap(KEY_P); check("P pauses",G.paused); await tap(KEY_P); await tap(KEY_PERIOD); check("period speeds time up",G.speed==3); G.speed=1; await tap(KEY_F5); check("F5 saves",FileAccess.file_exists(Game.save_path(G.slot))); await tap(KEY_ESCAPE); check("Esc opens the menu",app.ui.wins.has("pause")); TranslationServer.set_locale("en"); check("settings open",await press("Settings") or await press("设置")); await frames(5); await shot("settings"); check("back to game",await press("Back")); await frames(3)
 	var used:=G.slot; if app.ui.wins.has("pause"): app.ui.shut(app.ui.wins.pause)
 	await frames(2); for q in ["save1","save2","save3","autosave"]: if q!=used and FileAccess.file_exists(Game.save_path(q)): print("   note: another save exists: ",q)
-	app.to_menu(); await frames(5); check("Continue appears",find_btn(app,"Continue")!=null); await press("Continue"); for q in 400: await frames(1); if app.game and app.game.player and app.game.view.chunks.size()>60: break
+	app.to_menu(); await frames(5); check("Continue appears",find_btn(app,"Continue")!=null); await press("Continue"); for q in 24000: await frames(1); if not app.loading and app.game and app.game.player and app.game.view.chunks.size()>60: break
 	check("Continue resumes the farmer",app.game.player.occ=="farmer"); for q in [used+".fcs",used+".fcs.meta"]: DirAccess.remove_absolute("user://saves/"+q)
 func _rows(n:Node)->Array:
 	var o:=[]
@@ -270,10 +270,10 @@ func t_cue()->void: # prompts name the key and the action for whatever is in rea
 	c.locked=false; place(c.x+cos(c.yaw)*1.6,c.z-sin(c.yaw)*1.6); p.yaw=atan2(c.x-p.x,c.z-p.z); await frames(60); check("prompt near a car",ui.cuep.visible,ui.cuet.text); await shot("cue_car")
 	var D:={}
 	for e in ["walk","run","sprint"]:
-		place(100,143.5); p.body.stamina=100; var x0:=Vector2(p.x,p.z); var k:=CTL.duplicate(); k.move=Vector2(1,0); k.run=e=="run"; k.sprint=e=="sprint"
+		place(100,143.5); p.body.stamina=100; var x0:=Vector2(p.x,p.z); var k:=CTL.duplicate(); k.move=Vector2(1,0); p.vx=0.; p.vz=0.; k.run=e!="walk"; k.sprint=e=="sprint"
 		for q in 90: G._step(1.0/30,k)
 		D[e]=Vector2(p.x,p.z).distance_to(x0)/3.0
-	check("running and sprinting are clearly faster",D.run>D.walk*1.6 and D.sprint>D.run*1.2,"%.1f / %.1f / %.1f m/s"%[D.walk,D.run,D.sprint])
+	check("running and sprinting are clearly faster",D.run>D.walk*1.15 and D.sprint>D.run*1.12 and D.sprint<6.1,"%.1f / %.1f / %.1f m/s"%[D.walk,D.run,D.sprint])
 
 ## Reproduces pitfalls in narrow rooms on an isolated quiet stretch of road.
 func t_barriers()->void:
@@ -592,7 +592,7 @@ func _walkout(seed_:int,alive:=false)->void:
 func t_profile()->void:
 	var outside:=not OS.get_user_data_dir().replace("\\","/").ends_with("/FallowCounty")
 	check("test profile separated from personal saves",outside)
-	check("current build",ProjectSettings.get_setting("application/config/version")=="0.5.6")
+	check("current build",ProjectSettings.get_setting("application/config/version")=="0.5.7")
 	check("release content",DB.table("trails").size()==12 and DB.items.has("pebble") and DB.objects.has("fc_med"))
 
 func t_bootcheck()->void:
@@ -1398,7 +1398,7 @@ func t_lenses()->void:
 	check("modified zoom keeps slot",st.orbit<before and app.ui.hot_index==0)
 	await tap(KEY_F2); await frames(20); await shot("return")
 	check("isometric postprocessing restored",st.material==st.post and st.cam.projection==Camera3D.PROJECTION_ORTHOGONAL)
-	check("no silhouette after F2",p.hum.mi.material_override.next_pass==null)
+	check("no fixed highlight after F2",p.hum.mi.material_override.next_pass==null)
 	check("returns to isometric",st.immersive==0 and p.hum.visible and st.cam.projection==Camera3D.PROJECTION_ORTHOGONAL)
 	await tap(KEY_F2); await frames(30); await shot("thirdroad")
 	var c=G.cars.L[0]
@@ -1508,7 +1508,7 @@ func t_alpine()->void:
 	if not shelter: return
 	check("tent grounded",absf(shelter.pos().y-p.y)<.15,p.y)
 	await shot("camp")
-	check("no gold overlay",p.hum.mi.material_override.next_pass==null)
+	check("no fixed highlight",p.hum.mi.material_override.next_pass==null)
 	if site==5:
 		app.ui.open("map"); await frames(10); await shot("contours"); app.ui.shut(app.ui.wins["map"])
 	p.body.fatigue=60; G.sleep(shelter)
@@ -1568,7 +1568,7 @@ func t_stick()->void:
 		await mouse(at+dir*145.)
 		var ctl:=G.controls()
 		check("stick input",ctl.face.is_finite() and ctl.face.length()>.8,ctl.face)
-		for q in 16: p.tick(.025,ctl)
+		for q in 30: p.tick(.025,ctl)
 		var screen:=(G.stage.to_screen(Vector3(p.x+sin(p.yaw),p.y,p.z+cos(p.yaw)))-at).normalized()
 		check("turn",screen.dot(dir)>.99,screen)
 	await mouse(at+Vector2(2,2))
@@ -1580,17 +1580,38 @@ func t_stick()->void:
 	for binding in [[KEY_W,forward],[KEY_D,right],[KEY_S,-forward],[KEY_A,-right],[KEY_UP,forward],[KEY_RIGHT,right],[KEY_LEFT,-right],[KEY_DOWN,-forward]]:
 		place(114.5,143.5); p.vx=0; p.vz=0
 		key(binding[0]); await frames(2)
-		for q in 20:
+		var reverse:bool=binding[0] in [KEY_S,KEY_DOWN]
+		var expected:Vector2=forward if reverse else binding[1]
+		var peak:=0.
+		for q in 44:
+			var prev:=p.yaw
 			p.tick(.02,G.controls())
-			if p.moving>.1: assert(Vector2(p.vx,p.vz).normalized().dot(Vector2(sin(p.yaw),cos(p.yaw)))>.99)
-		check("steer "+str(binding[0]),Vector2(p.vx,p.vz).normalized().dot(binding[1])>.995 and Vector2(sin(p.yaw),cos(p.yaw)).dot(binding[1])>.995,[p.vx,p.vz])
+			peak=maxf(peak,absf(angle_difference(prev,p.yaw))/.02)
+		check("steer "+str(binding[0]),Vector2(p.vx,p.vz).normalized().dot(binding[1])>.995 and Vector2(sin(p.yaw),cos(p.yaw)).dot(expected)>.995 and peak<6.21,[p.vx,p.vz,peak])
+		if reverse:
+			check("slow retreat",p.moving>1.7 and p.moving<1.85 and p.hum.rate<0,p.moving)
+			key(KEY_SHIFT); await frames(2)
+			for q in 8: p.tick(.02,G.controls())
+			check("continuous reverse while turning",p.moving>1.5 and p.moving<2.5,p.moving)
+			for q in 40: p.tick(.02,G.controls())
+			check("reverse run",p.moving>5.4 and p.moving<5.95 and Vector2(sin(p.yaw),cos(p.yaw)).dot(-forward)>.99,p.moving)
+			p.body.stamina=4.
+			for q in 44: p.tick(.02,G.controls()); p.body.stamina=4.
+			check("exhausted retreat",p.moving<1.85 and p.hum.rate<0,p.moving)
+			p.body.stamina=100.
+			for q in 12: p.tick(.02,G.controls())
+			check("no forced turn after recovery",p.hum.rate<0 and p.moving<1.85)
+			key(KEY_SHIFT,false)
 		key(binding[0],false); await frames(2)
+		var released:=p.yaw
+		for q in 18: p.tick(.02,G.controls())
+		check("no snap on release",absf(angle_difference(released,p.yaw))<.001)
 	place(114.5,143.5)
 	key(KEY_W); key(KEY_D); await frames(2)
-	for q in 18: p.tick(.02,G.controls())
+	for q in 44: p.tick(.02,G.controls())
 	check("diagonal turn",Vector2(p.vx,p.vz).normalized().dot((forward+right).normalized())>.99 and p.moving<=Player.WALK_SPEED+.01)
 	key(KEY_D,false); await mouse(at+Vector2.LEFT*155.)
-	for q in 18: p.tick(.02,G.controls())
+	for q in 44: p.tick(.02,G.controls())
 	check("steer while holding W",Vector2(p.vx,p.vz).normalized().dot(-forward)>.99)
 	key(KEY_W,false); await frames(2)
 	place(114.5,143.5); await mouse(at+Vector2.RIGHT*155.)
@@ -1673,7 +1694,7 @@ func t_updates()->void:
 	check("manual still available",not updater.due() and not find_btn(app,tr("Check for updates")).disabled)
 	check("numeric versions",updater.version_number("0.10.1")>updater.version_number("0.9.9") and updater.version_number("../2")<0)
 	check("bad manifest",updater.parse("garbage").is_empty())
-	check("official fallback",updater.payload_urls("0.5.6",true)[1]==updater.payload_urls("0.5.6",false)[0])
+	check("official fallback",updater.payload_urls("0.5.7",true)[1]==updater.payload_urls("0.5.7",false)[0])
 	await shot("menu"); app.menu.settings(); await frames(6); await shot("settings")
 	if arg("network","0")=="1":
 		await updater.check()
@@ -1686,3 +1707,286 @@ func t_updates()->void:
 			if not info.is_empty():
 				check("tamper rejected",updater.parse(raw.replace(info.version,"9.9.9")).is_empty())
 				check("wrong payload rejected",not updater.valid("res://data/zh.txt",info))
+
+func t_occlusion()->void:
+	await start({"world":0,"weather":0.,"zpop":0.,"npcs":0})
+	var p:=G.player; var st:=G.stage
+	place(114.5,143.5); st.want=8.; st.size_m=8.; G.paused=true
+	await frames(24)
+	var wall:=MeshInstance3D.new(); var mesh:=BoxMesh.new(); mesh.size=Vector3(2.6,2.8,.09)
+	wall.mesh=mesh; wall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint:=StandardMaterial3D.new(); paint.albedo_color=Color("364748"); wall.material_override=paint
+	st.vp.add_child(wall)
+	for mode in ["iso","third","return"]:
+		wall.visible=false
+		if mode=="third": app.ui.switch_camera(); st.yaw=PI; st.elevation=-.14
+		if mode=="return": app.ui.switch_camera(); await frames(3); check("first person body hidden",not p.hum.visible); app.ui.switch_camera()
+		await frames(12)
+		G.set_process(false)
+		var cam:=st.cam; var center:=Vector3(p.x,p.y+.88,p.z)
+		var cover:=center.direction_to(cam.position) if mode=="third" else cam.basis.z
+		var rect:=Rect2i(Vector2i(st.to_screen(center))-Vector2i(95,155),Vector2i(190,310))
+		for state in ["clear","half","full"]:
+			wall.visible=state!="clear"
+			wall.basis=cam.basis
+			wall.position=center+cover*1.5-cam.basis.y*(1.4 if state=="half" else 0.)
+			p.hum.mi.material_overlay=null; await frames(4)
+			var before:=await _grab()
+			p.hum.mi.material_overlay=p.hum.occlusion; await frames(4)
+			var after:=await _grab()
+			var upper:=_diff(before,after,Rect2i(rect.position,Vector2i(190,125)))
+			var change:=_diff(before,after,rect)
+			check(mode+" "+state,change<.20 if state=="clear" else (change>.5 and (state!="half" or upper<.25)),[change,upper])
+			await shot(mode+"_"+state)
+		wall.visible=false
+		var tree:=MeshInstance3D.new(); tree.mesh=Plants.tree(2,0); st.vp.add_child(tree)
+		tree.position=Vector3(p.x,p.y,p.z)+Vector3(cover.x,0,cover.z).normalized()*1.65
+		p.hum.mi.material_overlay=null; await frames(4)
+		var plain:=await _grab()
+		p.hum.mi.material_overlay=p.hum.occlusion; await frames(4)
+		var tree_delta:=_diff(plain,await _grab(),rect)
+		check(mode+" tree cover",tree_delta>.2,tree_delta)
+		await shot(mode+"_tree"); tree.queue_free()
+		G.set_process(true)
+	wall.queue_free()
+
+func _capture_loading()->void:
+	for i in 400:
+		await frames(1)
+		if app.loading and is_instance_valid(app.load_bar) and app.load_bar.value>=20:
+			await shot("loading"); return
+func t_wayfinder()->void:
+	TranslationServer.set_locale("zh")
+	_capture_loading()
+	await start({"world":0,"npcs":0,"zpop":0.},"classic",{"occ":"unemployed"})
+	var p:=G.player; place(114.5,143.5); G.paused=true; await frames(24)
+	check("new clock",G.cfg.day_len==25. and is_equal_approx(G.rate_min(),1440./1500.))
+	app.ui.open("map"); await frames(6)
+	var chart=app.ui.chart
+	chart._all(); await frames(4)
+	await click(chart.canvas.global_position+chart.point(Vector2(236,220)))
+	await frames(4); app.ui.hud_t=1.; app.ui.shut(app.ui.wins.map); await frames(3)
+	var hud=app.ui.field
+	check("map click to edge",G.trails.current()=="waypoint" and hud.guide_edge and hud.guide_point.is_finite(),hud.guide_point)
+	await shot("guide")
+	p.known.waypoint=Vector2(p.x+4,p.z-3); G.trails.pin("waypoint"); app.ui._direction(); await frames(6)
+	check("marker in scene",not hud.guide_edge and hud.guide_point.is_finite(),hud.guide_point)
+	await shot("close")
+	app.ui.switch_camera(); await frames(6)
+	var back:=G.stage.cam.basis.z
+	p.known.waypoint=Vector2(p.x+back.x*55,p.z+back.z*55); app.ui._direction(); await frames(6)
+	check("behind camera",hud.guide_edge and hud.guide_point.y>app.ui.size.y*.5,hud.guide_point)
+	await shot("behind")
+	G.trails.pin(""); app.ui._direction(); await frames(5)
+	check("marker clears",not hud.guide_point.is_finite())
+	app.ui.switch_camera(); app.ui.switch_camera()
+	var car=G.cars.add("car1",114.5,143.5,0,.9)
+	car.key=false; car.hot=false; car.locked=false; car.eng=false; car.fuel=12.; car.batt=.9; car.parts.engine=.9; car.parts.battery=.9
+	p.car=car; await tap(KEY_T); await frames(6)
+	check("ignition guidance",app.ui.wins.has("car") and find_btn(app,tr("Hotwire")).disabled)
+	await shot("locked")
+	p.occ="burglar"; app.ui.wins.car.refresh(); await frames(7); await shot("ready")
+	check("hotwire starts",await press(tr("Hotwire")))
+	for q in 400: p.tick(.04,CTL)
+	check("ignition ready",car.hot and G.cars.can_start(car)=="")
+	G.cars.toggle(car); check("engine running",car.eng)
+
+func t_streamcheck()->void:
+	TranslationServer.set_locale("zh")
+	var before:=Time.get_ticks_msec()
+	await start({"world":5,"spawn_site":4,"npcs":140,"seed":7})
+	var elapsed:=Time.get_ticks_msec()-before
+	var p:=G.player
+	var first:=G.gen.pending.size()
+	print("PLAYABLE ",elapsed," ms. Pending ",first," of 2500. Nav ",G.nav.ready_cells.size()," objects ",G.g.objs.size())
+	check("near first",first>2000 and not G.gen.pending.has(Vector2i(int(p.x)/32,int(p.z)/32)))
+	var old:=G.start_bld
+	var at:=Vector2(p.x,p.z)
+	var id:int=G.trails.cases.porch.id
+	var o:WObj=G.g.objs[id]; o.st.locked=false
+	G.trails.pin("waypoint"); p.known.waypoint=Vector2(222,589)
+	await frames(28); await shot("compact")
+	check("filling",G.gen.pending.size()<first,G.gen.pending.size())
+	check("save during streaming",G.save_game("early"))
+	await app.load_game("early"); G=app.game; p=G.player
+	check("resume queue",G.gen.pending.size()>0 and G.gen.pending.size()<first and G.start_bld==old,G.gen.pending.size())
+	check("preserve changes",not G.g.objs[id].st.locked and G.trails.current()=="waypoint")
+	var far:=Vector2i(G.gen.order[0])
+	var count:=G.g.objs.size()
+	var tree_count:=G.gen.trees.size()
+	var samples:=PackedInt32Array()
+	while not G.gen.pending.is_empty():
+		var now:=Time.get_ticks_usec(); G.stream_nearby(); G.nav.flush(); samples.append(Time.get_ticks_usec()-now)
+		if G.detail_task>=0: OS.delay_msec(2)
+	samples.sort()
+	print("FILL us p50=",samples[samples.size()/2]," p95=",samples[int(samples.size()*.95)]," max=",samples[-1]," batches=",samples.size())
+	check("far populated",G.g.objs.size()>count+3000 and G.gen.trees.size()>tree_count+1000 and not G.gen.pending.has(far),[G.g.objs.size(),G.gen.trees.size()])
+	check("no overwrite",G.g.objs.has(id) and not G.g.objs[id].st.locked and at.distance_to(Vector2(p.x,p.z))<1.)
+	check("world index",G.view.gen_trees.size()==G.gen.trees.size() and G.trails.stations.size()==4 and G.trails.cases.size()==12,[G.view.gen_trees.size(),G.gen.trees.size(),G.trails.stations.keys()])
+
+func t_helpcheck()->void:
+	TranslationServer.set_locale("zh")
+	await start({"world":0,"kit":0,"npcs":0,"zpop":0.},"classic",{"occ":"unemployed"})
+	G.paused=true
+	var p:=G.player
+	place(114.5,143.5); p.yaw=0.
+	var fire:=G.g.add_obj("campfire",114,144,0,0,true)
+	fire.st.fuel=0.
+	await frames(32)
+	check("fire instructions",app.ui.best_act().t==tr("Add fuel") and str(app.ui.best_act().get("hint","")).contains(tr("Add fuel, then use matches or a lighter.")),app.ui.best_act().get("hint",""))
+	await shot("fire")
+	fire.st.fuel=10.; check("show ignition next",app.ui.best_act().t==tr("Light it"))
+	G.g.remove_obj(fire)
+	var crate:=G.g.add_obj("crate",114,144,0,0,true); crate.st.locked=true
+	app.ui.hud_t=0.; await frames(6)
+	check("tool hint",str(app.ui.best_act().get("hint","")).contains(tr("Needs a crowbar")),app.ui.best_act().get("hint",""))
+	await shot("crate")
+	G.g.remove_obj(crate)
+	var door:=Grid.edge_key(114,143,0,0); G.g.set_edge(door,Grid.DOOR); G.g.rec(door).lock=true; G.g.refresh_edge(door)
+	check("door hint",str(app.ui.best_act().get("hint","")).contains(tr("Needs a crowbar")),app.ui.best_act().get("hint",""))
+	p.body.wound("l_arm",30,.2)
+	app.ui.open("health"); await frames(8); await shot("health")
+	check("smaller HUD",app.ui.field.vitals.scale.x<.9 and app.ui.hotb.scale.x<.9)
+
+func t_motion()->void:
+	await start({"world":0,"npcs":0,"zpop":0.,"weather":0.})
+	var p:=G.player; G.paused=true; place(114.5,143.5); p.yaw=0.; await frames(16)
+	check("no unsolicited route",not G.trails.manual_target() and not app.ui.field.tracker.visible)
+	p.known.waypoint=Vector2(245.,205.); G.trails.pin("waypoint",true)
+	G.trails.pin("vehicle"); app.ui._direction(); await frames(4)
+	check("manual endpoint preserved",app.ui.field.guide_target==p.known.waypoint)
+	G.trails.pin("")
+	var input:=CTL.duplicate(); input.guided=true; input.forward=Vector2.DOWN; input.back=true; input.move=Vector2.UP
+	p.vz=3.; p.tick(.016,input); check("immediate retreat",p.vz<-.1,p.vz)
+	p.yaw=PI; p.tick(.016,input); check("retreat while facing away",p.vz<-.1,p.vz)
+	p.swing_t=.3; p.tick(.016,input); check("retreat during swing",p.vz<-.1,p.vz)
+	p.swing_t=-1.; p.vx=0.; p.vz=0.; p.yaw=0.; G.paused=false
+	await tap(KEY_SPACE); G.paused=true; check("space jumps",p.jump_time>0 and p.shove<=0)
+	for i in 12: p.tick(.018,CTL)
+	check("airborne",p.lift>.3,p.lift); await frames(4); await shot("jump")
+	for i in 44: p.tick(.02,CTL)
+	check("land",p.lift==0 and p.jump_time==0)
+	place(114.5,143.5); p.yaw=0.; var fence:=Grid.edge_key(114,143,0,0); G.g.set_edge(fence,Grid.LOWFENCE)
+	G.paused=false; p.jump(); G.paused=true
+	for i in 42: p.tick(.02,CTL)
+	check("vault",p.z>144. and p.lift==0.,p.z)
+	G.g.set_edge(fence,Grid.WALL); place(114.5,143.5); p.yaw=0.
+	G.paused=false; p.jump(); G.paused=true; var mv:=CTL.duplicate(); mv.move=Vector2.DOWN
+	for i in 45: p.tick(.02,mv)
+	check("solid wall",p.z<144.)
+	G.g.set_edge(fence,Grid.NONE)
+	for q in G.cars.L.duplicate():
+		if absf(q.z-143.5)<7: G.cars.unpark(q); G.cars.L.erase(q); q.vis.queue_free()
+	var c=G.cars.add("car1",92,144.5,PI*.5,.9); c.key=true; c.locked=false; c.fuel=30; c.batt=1; c.parts={"engine":.9,"battery":.9,"tires":.9,"brakes":.9}
+	p.car=c; p.rider=false; G.cars.toggle(c)
+	for i in 30: G._step(.033,CTL); G.sfx.tick(.033)
+	check("idle engine audible",c.eng and G.sfx.beds.engine_loop[0].playing and G.sfx.beds.engine_loop[1]>.3)
+	var drive:=CTL.duplicate(); drive.thr=1.
+	var peak:=0.
+	for i in 90:
+		G._step(1./30.,drive); G.sfx.tick(1./30.); peak=maxf(peak,absf(c.ride_y))
+		if i in [29,59,89]: print("CAR ",i+1," ",c.speed_kmh()," km/h")
+		if i==29: check("beats sprint by one second",c.v>5.7,c.v)
+	check("suspension",peak>.002 and peak<.065,peak)
+	check("drive layers",G.sfx.beds.engine_hi_loop[0].playing and G.sfx.beds.asphalt_loop[0].playing)
+	var cap:=AudioEffectCapture.new(); var bus:=AudioServer.get_bus_index("Sfx")
+	AudioServer.add_bus_effect(bus,cap)
+	await get_tree().create_timer(.28).timeout
+	var peak_audio:=0.
+	for sample in cap.get_buffer(cap.get_frames_available()): peak_audio=maxf(peak_audio,maxf(absf(sample.x),absf(sample.y)))
+	AudioServer.remove_bus_effect(bus,AudioServer.get_bus_effect_count(bus)-1)
+	check("drive audio output",peak_audio>.001,peak_audio)
+	check("handbrake",Keys.name_of("shove")!="" and p.jump_time==0)
+	for name_ in ["alarm_loop","house_alarm_loop","starter","gravel_loop"]: check("sound "+name_,G.sfx.bank.has(name_))
+
+func t_console()->void:
+	TranslationServer.set_locale("zh"); await start({"world":0,"npcs":4,"weather":0.})
+	await frames(15); await tap(KEY_F3); await frames(10)
+	check("F3 console",app.ui.wins.has("debug") and G.paused)
+	var panel=app.ui.console
+	if not panel: return
+	check("every item",panel.results.item_count==DB.items.size(),panel.results.item_count)
+	for key in ["suture","propane","shells","ammo308","stew","animalfeed"]: check("kit "+key,DB.items.has(key))
+	await shot("items")
+	panel.query.text="撬棍"; panel.filter_items("撬棍"); panel.quantity.value=2
+	var before:=G.player.count("crowbar"); check("button",await press("放入背包"))
+	check("receive by name",G.player.count("crowbar")==before+2)
+	for i in [2,3,4,5,6,1]:
+		panel.jump_tab(i); await frames(5); await shot("tab"+str(i))
+	check("jump day",await press("第 365 天"))
+	check("day and threat",int(G.sim.day())==364 and G.outbreak.layer>=4,G.outbreak.layer)
+	var tm:=G.time; await panel.simulate(60)
+	check("minute stepping",G.time==tm+60)
+	panel.jump_tab(0); await frames(6); await tap(KEY_F3)
+	check("close while typing",not app.ui.wins.has("debug") and not G.paused)
+func t_line()->void:
+	TranslationServer.set_locale("zh"); await start({"world":0,"npcs":0,"weather":0.,"zpop":0.})
+	G.paused=true; place(114.5,143.5)
+	var g:=G.g; var p:=G.player; var sim:=G.sim
+	var mill:=g.add_obj("linebench",114,144,0,0,true); mill.st.own=true
+	var bakery:=g.add_obj("linebench",117,144,0,0,true); bakery.st.own=true
+	var bin:=g.add_obj("linebin",116,144,0,0,true); bin.st.own=true
+	var wk:=WorldSim.Industry
+	check("build recipes",G.workshop.book.has("build/linebench") and G.workshop.book.has("build/linebin"))
+	for i in 3: G.box_of(mill).add(Item.make("wheat"))
+	check("manual batch",wk.batch(G,mill) and G.box_of(mill).count("flour")==1)
+	for k in ["wire","electronics","screws","scrapmetal","sheetmetal","enginepart"]:
+		for i in 8: p.give(Item.make(k))
+	check("motor",wk.upgrade(G,mill) and wk.tier(mill)==2)
+	check("automation",wk.upgrade(G,mill) and wk.tier(mill)==3)
+	bakery.st.tier=3; bakery.st.line_job=1; mill.st.on=true; bakery.st.on=true
+	var box:=G.box_of(bin)
+	for i in 6: box.add(Item.make("wheat"))
+	sim.power_day=-1; sim.out_till=10000
+	for q in 20: wk.minute(G)
+	check("no power preserves stock",box.count("wheat")==6)
+	sim.power_day=1000; sim.out_till=-1
+	for q in 30: wk.minute(G)
+	check("shared warehouse chain",box.count("bread")==4 and box.count("wheat")==0,[box.count("bread"),box.count("wheat")])
+	G.ui.pointer=Vector2(260,155); wk.panel(G,mill); await frames(8); await shot("industry"); G.ui.popup.hide()
+	var coop:=g.add_obj("coop",110,143,0,0,true); coop.st={"own":true,"hens":4,"health":85.}
+	p.give(Item.make("animalfeed")); G.inter._feed(coop); check("feed",coop.st.ration>0)
+	G.time=0.; sim.temp=21.
+	for i in 80: sim._animals()
+	check("lay eggs",G.box_of(coop).count("eggs")>0,G.box_of(coop).count("eggs"))
+	G.inter._eggs(coop); check("collect eggs",p.count("eggs")>0 and G.box_of(coop).count("eggs")==0)
+	var plot:=g.add_obj("planter",113,143,0,0,true); plot.st={"own":true,"moist":70.}
+	p.give(Item.make("seed_wheat")); G.inter._sow(plot,"wheat")
+	for h in 198: plot.st.moist=60.; sim._farm()
+	check("wheat grows",plot.st.stage>=4.,plot.st.stage)
+	G.inter._harvest(plot); check("harvest",p.stats.harvest>0 and not plot.st.has("crop"))
+	check("save production",G.save_game("line_test"))
+	await app.load_game("line_test"); G=app.game
+	check("restored chain",G.g.objs[mill.id].st.tier==3 and G.box_of(G.g.objs[bin.id]).count("bread")==4)
+func t_village()->void:
+	await start({"npcs":32,"world":1,"seed":37,"weather":0.})
+	G.paused=true; var system:=G.npcs
+	check("settlements",system.hubs.size()>=2,system.hubs.size())
+	if system.hubs.is_empty(): return
+	var hub:WObj=system.hubs[0]; var stock:=G.box_of(hub)
+	stock.add(Item.make("plank",2)); stock.add(Item.make("nails",6))
+	check("build barrier",system._fortify(hub,stock) and stock.count("plank")>=1)
+	var a:=system.spawn(114.5,143.5,false); var b:=system.spawn(115.5,143.5,false)
+	if not a or not b: check("spawn",false); return
+	for npc in system.L:
+		if npc!=a and npc!=b: npc.quest.peace=G.time+1440.*50
+	var spot:=G.free_near(G.player.x+1,G.player.z+1)
+	a.x=spot.x; a.z=spot.y; b.x=a.x+.7; b.z=a.z
+	a.hunger=95; a.greed=1.; a.inv.items.clear(); b.inv.items.clear(); b.inv.add(Item.make("beans"))
+	var calm:=system.vigilance(a)
+	check("no raids during grace",not system._dispute(a))
+	G.cfg.initial_people=90; G.time=1440.*35; G.outbreak.update()
+	check("more guarded",system.vigilance(a)>calm)
+	for q in 100:
+		if system._dispute(a): break
+	check("challenge",a.quest.get("rival",-1)==b.id,a.quest)
+	if a.quest.get("rival",-1)==b.id:
+		for q in 3:
+			a.wait=0.; b.wait=0.; a.cd=0.; b.cd=0.; system._dispute(a); system._dispute(b)
+		check("fight back",a.hp<100 and b.hp<100,[a.hp,b.hp])
+		check("resource transfer",a.inv.count("beans")==1 and b.inv.count("beans")==0)
+	var first:=system.L.filter(func(n): return n.quest.has("camp")).size()
+	for hour in 30: system._settle_hour()
+	var arrived:=system.L.filter(func(n): return n.quest.has("camp")).size()
+	check("migration",arrived>first,[first,arrived])
+	check("guards",system.L.any(func(n): return n.quest.get("watch",false)))

@@ -1,6 +1,12 @@
 class_name Cars extends RefCounted
 ## Vehicles: a kinematic bicycle model with fuel, battery, wear, collisions against the lattice, storage, towing and noise.
 class Car:
+	var ride_y:=0.
+	var pitch_body:=0.
+	var lean:=0.
+	var rev:=0.
+	var loose:=false
+	var road_phase:=0.
 	var id:int; var type:String; var x:float; var z:float; var yaw:float; var v:=0.0; var steer:=0.0; var colour:=0; var fuel:=0.0; var batt:=1.0; var parts:={"engine":.5,"battery":.5,"tires":.5,"brakes":.5}
 	var trunk:ItemBox; var locked:=false; var key:=false; var hot:=false; var eng:=false; var lamp:=false; var alarm:=false; var vis:CarVisual; var occ:=[]; var tow=null; var towed=null; var roll:=0.0; var snd:=0.0; var body:=1.0; var hit_cd:=0.0; var drv:=-1; var nx:=0.0; var nz:=0.0; var nyaw:=0.0; var G
 	func d()->Dictionary: return CarVisual.defs()[type]
@@ -45,14 +51,37 @@ func can_start(c:Car)->String:
 	if c.fuel<=.01: return "The tank is empty."
 	if not c.key and not c.hot and not has_key(c): return "No key. It could be hotwired."
 	return ""
+func needs_key(c:Car)->bool:
+	return not c.key and not c.hot and not has_key(c)
+func trained()->bool:
+	var p:=G.player
+	return p.level("electrical")>=1 or p.level("mechanics")>=2 or p.occ=="burglar"
+func hotwire_hint()->String:
+	var p:=G.player
+	return tr("Your skills · Electrical %d / Mechanics %d")%[p.level("electrical"),p.level("mechanics")]+("\n"+tr("Needs Electrical 1, Mechanics 2, or a burglar's experience.") if not trained() else "\n"+tr("Press Hotwire, wait for completion, then press %s to start.")%Keys.name_of("engine"))
+func hotwire(c:Car)->void:
+	var p:=G.player
+	if p.busy() or not needs_key(c) or not trained(): return
+	var allowed:=func(): return not p.rider and absf(c.v)<.3 and not c.eng and (p.car==c or (not p.car and p.l==0 and Vector2(p.x-c.x,p.z-c.z).length()<=c.half().z+1.5))
+	if not allowed.call():
+		G.say(tr("Stop and stay beside this vehicle or in the driver's seat."),"warn"); return
+	if G.ui.wins.has("car"): G.ui.shut(G.ui.wins.car)
+	p.start(tr("Hotwiring"),maxf(2.,9.-p.level("electrical")),func():
+		c.hot=true
+		var issue:=can_start(c)
+		G.say(tr("The ignition is bypassed.")+"  "+(tr(issue) if issue!="" else tr("Press %s to start the engine.")%Keys.name_of("engine")),"good" if issue=="" else "warn")
+	,{"snd":"tools","noise":5,"xp":["electrical",12],"check":allowed})
 func toggle(c:Car)->void:
 	if G.player.rider: return
 	if c.eng: c.eng=false; G.sfx.at("metal_hit",c.x,c.z,0,-16); return
+	if needs_key(c) and G.player.car==c:
+		if not G.player.busy(): G.ui.open("car",c)
+		return
 	var e:=can_start(c)
 	if e!="": G.say(tr(e),"warn"); G.sfx.at("dry",c.x,c.z,0,-4); return
 	c.batt-=.02
 	if randf()<.55-c.parts.engine: G.say(tr("It turns over but does not catch."),"warn"); G.noise(c.x,c.z,0,16,"starter"); return
-	c.eng=true; G.noise(c.x,c.z,0,24,"engine")
+	c.eng=true; G.sfx.at("starter",c.x,c.z,0,-4.); G.noise(c.x,c.z,0,24,"engine")
 func tick(dt:float,ctl:Dictionary)->void:
 	for c in L:
 		if c.drv>=0 and G.online() and c.drv!=G.net.slot: G.net.car_tick(c,dt); continue
@@ -62,16 +91,24 @@ func tick(dt:float,ctl:Dictionary)->void:
 			continue
 		_drive(c,dt,ctl if mine else {"thr":0.0,"steer":0.0,"brake":true})
 func _drive(c:Car,dt:float,k:Dictionary)->void:
-	var d:=c.d(); var g=G.g; c.hit_cd-=dt; var thr:float=k.thr if c.eng else 0.0; var top=float(d.top)/3.6*(.35+.65*c.parts.engine)*(.5+.5*c.parts.tires); var i:=Grid.ci(clampi(int(c.x),1,Grid.W-2),clampi(int(c.z),1,Grid.W-2)); var off=g.terr[i]<4 or g.terr[i]==7
+	var was:=c.v; var d:=c.d(); var g=G.g; c.hit_cd-=dt; var thr:float=k.thr if c.eng else 0.0; var top=float(d.top)/3.6*(.35+.65*c.parts.engine)*(.5+.5*c.parts.tires); var i:=Grid.ci(clampi(int(c.x),1,Grid.W-2),clampi(int(c.z),1,Grid.W-2)); var off=g.terr[i]<4 or g.terr[i]==7
 	if off: top*=.55 if c.type!="tractor" and c.type!="pickup" and c.type!="suv" else .8
-	var mass:=float(d.mass)+(c.trunk.weight() if c.trunk else 0.0)+(float(c.tow.d().mass)*.8 if c.tow else 0.0); var acc=float(d.power)*1000.0*(.3+.7*c.parts.engine)/mass/maxf(6.0,absf(c.v)+4.0)
+	var mass:=float(d.mass)+(c.trunk.weight() if c.trunk else 0.0)+(float(c.tow.d().mass)*.8 if c.tow else 0.0); var acc=float(d.power)*1000.0*(.52+.48*c.parts.engine)/mass/maxf(7.0,absf(c.v)+3.0)
 	var grip:=clampf((.64+.36*c.parts.tires)*(1.-G.sim.snow*.35-G.sim.wet*.16),.38,1.)
 	if off: grip*=.96 if c.type in ["tractor","pickup","suv"] else .78
+	c.loose=off
+	var throttle:=absf(thr) if c.v*thr>=0. else 0.
+	var rpm:=clampf(absf(c.v)*.024+throttle*.41+.15*fmod(absf(c.v),8.)/8.,0.,1.)
+	c.rev=lerpf(c.rev,rpm,1.-exp(-dt*6.))
 	acc*=grip
+	if c.eng:
+		var launch:=lerpf(1.,0.,smoothstep(4.,16.,absf(c.v)))
+		acc=maxf(acc,launch*(4.3+2.6*c.parts.engine)*sqrt(grip)*clampf(1700./mass,.42,1.))
+
 	if thr!=0.0:
 		if signf(thr)!=signf(c.v) and absf(c.v)>.6: c.v=move_toward(c.v,0,dt*(3.0+7.0*c.parts.brakes)*(1.0-G.sim.snow*.55-G.sim.wet*.2))
-		else: c.v+=thr*minf(acc,5.5)*dt*(1.0 if thr>0 else .6)
-	c.v=move_toward(c.v,0,dt*(.35+absf(c.v)*(.093 if c.eng and thr==0 else .05)+(.8 if off else 0.0)+(9.0*c.parts.brakes+2.0 if k.brake else 0.0))); c.v=clampf(c.v,-5.0,top)
+		else: c.v+=thr*minf(acc,7.2)*dt*(1.0 if thr>0 else .76)
+	c.v=move_toward(c.v,0,dt*(.22+absf(c.v)*(.068 if c.eng and thr==0 else .026)+(.52 if off else 0.0)+(9.0*c.parts.brakes+2.0 if k.brake else 0.0))); c.v=clampf(c.v,-minf(8.,top),top)
 	c.steer=lerpf(c.steer,k.steer*(.62/(1.0+absf(c.v)*.075)),1.0-exp(-dt*6)); var wb:float=c.half().z*1.25; c.yaw+=c.v*tan(c.steer)/wb*dt*grip
 	if absf(c.v)>.03:
 		if c.occ.size()>0: unpark(c); if c.towed: unpark(c)
@@ -100,7 +137,15 @@ func _drive(c:Car,dt:float,k:Dictionary)->void:
 		if c.snd<=0: c.snd=.9; G.noise(c.x,c.z,0,17+absf(c.v)*1.3+(1.0-c.parts.engine)*12,"engine")
 		if c.fuel<=0 or c.parts.engine<.04: c.fuel=maxf(0,c.fuel); c.eng=false; G.say(tr("The engine dies."),"bad")
 	elif c.lamp: c.batt=maxf(0,c.batt-dt*.0006*G.rate_min()); if c.batt<=.02: c.lamp=false
-	c.roll+=c.v*dt/.33; c.vis.position=Vector3(c.x,G.g.altitude(c.x,c.z),c.z); _align(c); c.vis.roll(c.roll,c.steer); c.vis.lights(c.lamp or (c.alarm and int(G.real*3)%2==0),k.brake and absf(c.v)>.3); c.vis.visible=true
+	var motion:=smoothstep(.25,6.,absf(c.v))
+	c.road_phase+=absf(c.v)*dt
+	var bounce:=sin(c.road_phase*2.1)+.52*sin(c.road_phase*4.31)+.26*sin(c.road_phase*8.9)
+	c.ride_y=lerpf(c.ride_y,bounce*motion*(.025 if off else .009),1.-exp(-dt*23.))
+	c.pitch_body=lerpf(c.pitch_body,clampf((was-c.v)/maxf(.001,dt)*.0032,-.028,.042),1.-exp(-dt*8.))
+	c.lean=lerpf(c.lean,clampf(c.steer*c.v*.012,-.045,.045),1.-exp(-dt*7.))
+	c.roll+=c.v*dt/.33; c.vis.position=Vector3(c.x,G.g.altitude(c.x,c.z)+c.ride_y,c.z); _align(c)
+	c.vis.basis=c.vis.basis*Basis.from_euler(Vector3(c.pitch_body,0,c.lean))
+	c.vis.roll(c.roll,c.steer); c.vis.lights(c.lamp or (c.alarm and int(G.real*3)%2==0),k.brake and absf(c.v)>.3); c.vis.visible=true
 	if c.tow:
 		var t:Car=c.tow; if t.occ.size()>0: unpark(t)
 		var hk:=Vector2(c.x-sin(c.yaw)*(c.half().z+.5),c.z-cos(c.yaw)*(c.half().z+.5)); var dd:=hk-Vector2(t.x,t.z); t.yaw=lerp_angle(t.yaw,atan2(dd.x,dd.y),clampf(absf(c.v)*dt*.6,0,1)); t.x=hk.x-sin(t.yaw)*(t.half().z+.3); t.z=hk.y-cos(t.yaw)*(t.half().z+.3); t.vis.position=Vector3(t.x,G.g.altitude(t.x,t.z),t.z); _align(t); t.vis.visible=true

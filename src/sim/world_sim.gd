@@ -37,7 +37,7 @@ func roll()->void:
 		if water_day>0: water_day=maxf(water_day,G.outbreak.preparation+2.0)
 	for o in G.g.objs.values(): track(o)
 func track(o:WObj)->void:
-	for t in ["farm","collect","fire","gen","bank","solar","wind","coop","trap","smoker","light","tv","board","cold","station","radiobase","tank","filter","sleep","pump","gym","bullseye"]:
+	for t in ["machine","depot","farm","collect","fire","gen","bank","solar","wind","coop","trap","smoker","light","tv","board","cold","station","radiobase","tank","filter","sleep","pump","gym","bullseye"]:
 		if o.has(t): if not special.has(t): special[t]={}; special[t][o.id]=o
 		if o.has(t): special[t][o.id]=o
 func all(t:String)->Array: return special.get(t,{}).values()
@@ -70,7 +70,9 @@ func note(t:String)->void: log.append([G.time,t]); if log.size()>120: log.pop_fr
 func wetting()->float:
 	# Cold powder sheds from clothing more easily than wet snow or rain.
 	return gr if temp>=1. else gr*lerpf(.10,.60,smoothstep(-6.,1.,temp))
+const Industry=preload("res://src/sim/industry.gd")
 func minute()->void:
+	Industry.minute(G)
 	left-=1
 	if left<=0: _weather()
 	gc=lerpf(gc,cloud,.02); gr=lerpf(gr,rain,.05); gf=lerpf(gf,fog,.03); gw=lerpf(gw,wind,.03)
@@ -121,7 +123,7 @@ func _nets(h:float)->void:
 		if hit: hit.o.append(o)
 		else: nets.append({"o":[o],"live":false,"load":0.0,"supply":0.0,"bank":0.0,"cap":0.0})
 	for n in nets:
-		for t in ["cold","light","tv","radiobase","station"]: for o in all(t):
+		for t in ["cold","light","tv","radiobase","station","machine"]: for o in all(t):
 			if o.has("street") or not o.has("power"): continue
 			var near:=false
 			for s in n.o: if absf(s.x-o.x)<=RANGE and absf(s.y-o.y)<=RANGE: near=true; break
@@ -189,9 +191,11 @@ func _animals()->void:
 		var n:=int(o.st.get("hens",0))
 		if n<=0: continue
 		var fed:=false; var feed=null
+		if float(o.st.get("ration",0.))>0.:
+			fed=true; o.st.ration=maxf(0.,float(o.st.ration)-float(n)/24.)
 		for t in G.near_boxes(o.x,o.y,o.l,9.0): for i in t.items: if i.id in ["animalfeed","wheat","corn"]: feed=[t,i]
-		if feed and rng.randf()<n/24.0*1.2: feed[0].take(feed[1],1)
-		fed=feed!=null or (season()!=3 and snow<.1 and rng.randf()<.6)
+		if not fed and feed and rng.randf()<n/24.0*1.2: feed[0].take(feed[1],1)
+		fed=fed or feed!=null or (season()!=3 and snow<.1 and rng.randf()<.6)
 		o.st.health=clampf(float(o.st.get("health",80))+(1.2 if fed else -1.7)-(1.0 if temp<-6 else 0.0),0,100)
 		if o.st.health<=0: o.st.hens=n-1; o.st.health=30; note("hen died")
 		var h:=hour()

@@ -4,11 +4,9 @@ render_mode cull_disabled, specular_disabled;
 instance uniform vec4 tint : source_color = vec4(1.,1.,1.,0.); // a = how strongly the tint replaces the base colour
 instance uniform vec4 fx = vec4(0.);                             // emission, rust/dirt, highlight, fade
 uniform float linework=0.;
-uniform bool bark=false;
 varying vec3 v_w; varying vec3 v_n; varying vec3 v_o;
 void vertex(){ v_w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; v_n=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz); v_o=VERTEX; }
 void fragment(){
-	if(bark && !IN_SHADOW_PASS && hides_survivor(v_w,FRAGCOORD.xy)) discard;
 	if(linework>.5){
 		vec3 relative=v_w-g_player.xyz-vec3(0.,.9,0.);
 		vec3 projected=relative-g_cam*dot(relative,g_cam);

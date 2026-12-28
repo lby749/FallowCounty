@@ -129,7 +129,7 @@ func cycle_view(p:Player)->void:
 	env.fog_mode=Environment.FOG_MODE_DEPTH; env.fog_sky_affect=0.
 	env.ssao_enabled=not immersive
 	if immersive:
-		cam.projection=Camera3D.PROJECTION_PERSPECTIVE; cam.near=.045; cam.far=85.
+		cam.projection=Camera3D.PROJECTION_PERSPECTIVE; cam.near=.06; cam.far=165.
 		shift=Vector2.ZERO; body=Vector3.ZERO; lead=Vector3.ZERO
 		post.set_shader_parameter("shift",Vector2.ZERO); post.set_shader_parameter("hero",Vector4(-100.,-100.,0,0))
 	else:
@@ -147,7 +147,7 @@ func perspective(game:Game,dt:float)->void:
 	if car: yaw=lerp_angle(yaw,p.car.yaw+PI,1.-exp(-dt*8.))
 	var tilt_:float=clampf(elevation,-.55,-.02) if car else elevation
 	cam.basis=Basis.from_euler(Vector3(tilt_,yaw,0))
-	var eye:=target+Vector3.UP*(1.48 if car else (1.06 if p.crouch else 1.55))
+	var eye:=target+Vector3.UP*(1.48 if car else (1.06 if p.crouch else 1.55)+p.lift*.78)
 	var arm:=cam.basis.z*(6.7 if car else orbit)+cam.basis.x*(.0 if car else (.17 if p.aim else .44))
 	if car: arm.y+=1.85
 	elif not p.aim: arm.y+=.38
@@ -171,6 +171,10 @@ func perspective(game:Game,dt:float)->void:
 		else:
 			cam.position=eye-toward*offset.length()+Vector3.UP*3.25
 			cam.look_at(target+toward*2.65+Vector3.UP*.78)
+	if car and game.shake_k>0.:
+		cam.position.y+=p.car.ride_y*.48*game.shake_k
+		cam.rotate_object_local(Vector3.RIGHT,p.car.pitch_body*.16*game.shake_k)
+		cam.rotate_object_local(Vector3.BACK,p.car.lean*.15*game.shake_k)
 	cam.fov=lerpf(cam.fov,54. if p.aim else 72.,1.-exp(-dt*10.))
 	if car:
 		p.car.vis.visible=not fp
@@ -183,9 +187,9 @@ func perspective(game:Game,dt:float)->void:
 	sky_mat.set_shader_parameter("wind_time",game.real)
 	env.fog_light_color=Color(.60,.79,.95).lerp(Color(.50,.59,.66),maxf(mist,game.sim.gc)).lerp(Color(.012,.018,.042),game.night)
 	env.fog_sky_affect=mist
-	env.fog_depth_begin=lerpf(40.-rain*28.,2.,mist)
-	env.fog_depth_end=lerpf(68.-rain*18.,21.,mist)
-	env.fog_depth_curve=lerpf(1.45,.84,mist)
+	env.fog_depth_begin=lerpf(68.-rain*45.,2.,mist)
+	env.fog_depth_end=lerpf(132.-rain*51.,32.,mist)
+	env.fog_depth_curve=lerpf(1.12,.84,mist)
 	env.fog_density=1.0
 	RenderingServer.global_shader_parameter_set("g_cam",cam.basis.z)
 	if not gun_node:

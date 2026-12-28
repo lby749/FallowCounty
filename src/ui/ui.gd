@@ -56,6 +56,7 @@ func _hud()->void:
 	moods.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT); moods.grow_horizontal=GROW_DIRECTION_BEGIN; moods.offset_top=300; moods.offset_right=-16; moods.add_theme_constant_override("separation",4); hud.add_child(moods)
 	msgs.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT); msgs.grow_vertical=GROW_DIRECTION_BEGIN; msgs.offset_left=16; msgs.offset_bottom=-22; msgs.mouse_filter=MOUSE_FILTER_IGNORE; hud.add_child(msgs)
 	hotb.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM); hotb.grow_horizontal=GROW_DIRECTION_BOTH; hotb.grow_vertical=GROW_DIRECTION_BEGIN; hotb.offset_bottom=-10; hotb.add_theme_constant_override("separation",5); hud.add_child(hotb)
+	field.compact(hotb,Vector2(.5,1)); field.compact(msgs,Vector2.DOWN); field.compact(moods,Vector2.RIGHT)
 	prog=ProgressBar.new(); prog.show_percentage=false; prog.custom_minimum_size=Vector2(190,10); progl=Kit.label("",13); _ol(progl); progl.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; var pv:=Kit.vbox([progl,prog],2); pv.name="prog"; pv.set_anchors_and_offsets_preset(PRESET_CENTER); pv.grow_horizontal=GROW_DIRECTION_BOTH; pv.offset_top=70; pv.mouse_filter=MOUSE_FILTER_IGNORE; hud.add_child(pv)
 	hint=Kit.label("",13,Color("fff0c0")); _ol(hint); hint.mouse_filter=MOUSE_FILTER_IGNORE; hud.add_child(hint)
 	dash=Kit.label("",15,Color("d8d0b0")); var dp:=PanelContainer.new(); dp.name="dash"; dp.add_child(dash); dp.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM); dp.grow_horizontal=GROW_DIRECTION_BOTH; dp.grow_vertical=GROW_DIRECTION_BEGIN; dp.offset_bottom=-78; hud.add_child(dp)
@@ -91,7 +92,10 @@ func _process(dt:float)->void:
 	if rmb>=0 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): aiming=false; rmb=-1
 	if hud_t<=0:
 		hud_t=.12; _hud_slow(m); _keybar(); cue=best_act(); cuek.text=Keys.name_of("interact")
-		if not cue.is_empty() and cuet.text!=cue.t: cuet.text=cue.t; cuep.reset_size()
+		if not cue.is_empty():
+			var extra:=str(cue.get("hint",""))
+			if cuet.text!=cue.t or cue_detail.text!=extra:
+				cuet.text=cue.t; cue_detail.text=extra; cue_detail.visible=extra!=""; cuep.reset_size()
 	_cue_tick()
 	var pv:Control=hud.get_node("prog"); pv.visible=p.act!=null
 	if p.act: prog.max_value=p.act.len; prog.value=p.act.t; progl.text=p.act.label
@@ -109,7 +113,9 @@ func _hud_slow(m:Vector2)->void:
 	_direction()
 	var minutes:=posmod(floori(G.time)+480,1440)
 	clock.text="%02d:%02d"%[minutes/60,minutes%60] if w else tr("Night" if h<5 or h>=21 else ("Dawn" if h<7.5 else ("Morning" if h<11.5 else ("Midday" if h<14 else ("Afternoon" if h<18 else "Evening")))))
-	weather.text="%s   ·   %s   %d °C%s"%[s.date(),tr(s.type.capitalize()),roundi(s.temp),"" if s.grid_on() else tr("   power out")]
+	weather.text="%s %d°C"%[tr(s.type.capitalize()),roundi(s.temp)]
+	weather.tooltip_text=s.date()+(" " if s.grid_on() else tr("   power out"))
+	weather.mouse_filter=MOUSE_FILTER_STOP
 	var md:=p.body.moodles(); var ms:=str(md); var same:=ms==mood_sig; mood_sig=ms
 	if not same: for c in moods.get_children(): c.queue_free()
 	for e in ([] if same else md):
@@ -217,6 +223,13 @@ func world_menu(m:Vector2)->void:
 	if popup.item_count==0: return
 	popup.position=Vector2i(m)+Vector2i(2,2); popup.popup()
 ## What the interact key would do right now: {f, t, at}. The key and the on-screen prompt both use this.
+func action_hint(options:Array)->String:
+	var other:=""
+	for action in options:
+		if not action.on and action.why!="" and action.t!=tr("Dismantle"): return action.t+" · "+action.why
+		if action.on and other=="" and action!=options[0] and action.t!=tr("Pick up and move"): other=action.t
+	if other!="": return tr("%s on target · %s")%[Keys.name_of("scene"),other]
+	return ""
 func best_act()->Dictionary:
 	var p:=G.player; var up:=Vector3(p.x,p.y+2.1,p.z)
 	if p.car: return {"f":func(): G.cars.leave(p.car); G.sfx.at("door_close",p.x,p.z,0,-4),"t":tr("Get out"),"at":up}
@@ -224,7 +237,7 @@ func best_act()->Dictionary:
 	for nearby in G.trails.cases.values():
 		if nearby.st.locked and p.can_touch(nearby):
 			var available:Array=G.trails.options(nearby)
-			return {"f":available[0].f,"t":available[0].t+" · "+G.trails.title(nearby.st.trail),"at":nearby.pos()+Vector3.UP*.9}
+			return {"hint":tr(G.trails.DETAILS[nearby.st.risk]),"f":available[0].f,"t":available[0].t+" · "+G.trails.title(nearby.st.trail),"at":nearby.pos()+Vector3.UP*.9}
 	for d in 4:
 		var k:=Grid.edge_key(x,y,p.l,d); var kd:=G.g.kind(k)
 		if kd in [2,3,5,7,8]:
@@ -242,12 +255,40 @@ func best_act()->Dictionary:
 					if blocked: menu(G.inter.edge(k),nm)
 					elif dr: G.toggle_door(k)
 					else: G.climb(k)
-				best={"f":call_edge,"t":action+" · "+nm,"at":Vector3(x+.5+Grid.DX[d]*.5,p.y+1.5,y+.5+Grid.DY[d]*.5)}
+				best={"hint":action_hint(G.inter.edge(k)) if blocked else tr("%s on target · More actions")%Keys.name_of("scene"),"f":call_edge,"t":action+" · "+nm,"at":Vector3(x+.5+Grid.DX[d]*.5,p.y+1.5,y+.5+Grid.DY[d]*.5)}
 	for yy in range(y-1,y+2): for xx in range(x-1,x+2): for o in G.g.objs_at(xx,yy,p.l):
 		var v:=Vector2(xx+.5-p.x,yy+.5-p.z); var s:=f.dot(v.normalized())*1.2-v.length()*.45+(.25 if o.has("cont") else -.3)
 		if s>bs and s>.1 and p.reaches(xx+.5,yy+.5,p.l,1.72):
-			var A:=G.inter.obj(o).filter(func(a): return a.on and a.t!=tr("Pick up and move"))
-			if A.size()>0: bs=s; best={"f":A[0].f,"t":A[0].t,"at":o.pos()+Vector3(0,maxf(.7,float(o.g("h",1)))+.25,0)}
+			var actions:=G.inter.obj(o)
+			var A:=actions.filter(func(a): return a.on and a.t!=tr("Pick up and move"))
+			var extra:=action_hint(actions)
+			if A.is_empty() and extra=="": continue
+			if A.is_empty() and not best.is_empty(): continue
+			if o.has("cont") and not o.st.get("locked",false) and not (o.has("sleep") or o.has("fire") or o.has("water") or o.has("well") or o.has("gen") or o.st.has("camp")):
+				extra=tr("Search here · Right-click an item for uses")
+			elif o.has("fire") and not o.st.get("lit",false):
+				var empty:=float(o.st.get("fuel",0))<=0.
+				var wanted_action:=tr("Add fuel" if empty else "Light it")
+				A=actions.filter(func(action): return action.on and action.t==wanted_action)
+				extra=tr("Add fuel, then use matches or a lighter.") if empty else tr("Use matches or a lighter to light the fire.")
+				if A.is_empty(): A=[{"t":wanted_action,"f":menu.bind(actions,tr(o.title()))}]
+			elif o.has("sleep") and p.body.fatigue<=18 and p.body.hp>=75:
+				extra=tr("Not tired · Use %s on the bed to rest.")%Keys.name_of("scene")
+			if o.has("coop"):
+				A=[{"t":tr("Manage hens"),"f":menu.bind(actions,tr(o.title()))}]
+				extra=tr("Hens %d · Eggs %d · Feed %d")%[o.st.get("hens",0),G.box_of(o).count("eggs"),int(ceilf(o.st.get("ration",0.)))]
+			elif o.has("farm"):
+				A=[{"t":tr("Tend plot"),"f":menu.bind(actions,tr(o.title()))}]
+				extra=tr("Growth %d%% · Moisture %d%%")%[mini(100,int(o.st.get("stage",0.)*25)),int(o.st.get("moist",40.))] if o.st.has("crop") else tr("Bring seeds and water to plant.")
+			elif o.st.has("camp"):
+				A=[{"t":tr("Visit settlement"),"f":menu.bind(actions,tr(o.title()))}]
+				extra=tr("Residents %d · Defences %d/8")%[o.st.get("residents",0),o.st.get("fortified",0)]
+			elif o.has("machine"):
+				var reason:=WorldSim.Industry.issue(G,o)
+				extra=WorldSim.Industry.recipe(G,WorldSim.Industry.job(o))+" · "+(reason if reason!="" else tr("Running line" if o.st.get("on",false) else "Ready to make"))
+			elif o.has("depot"): extra=tr("Tier 3 stations within 8 m share these supplies.")
+			bs=s if not A.is_empty() else -.1
+			best={"f":A[0].f if not A.is_empty() else menu.bind(actions,tr(o.title())),"t":A[0].t if not A.is_empty() else tr("Inspect")+" · "+tr(o.title()),"hint":extra,"at":o.pos()+Vector3(0,maxf(.7,float(o.g("h",1)))+.25,0)}
 	for c in G.zeds.corpses: if c.l==p.l: var v:=Vector2(c.x-p.x,c.z-p.z); if v.length()<1.5 and G.g.reach(p.x,p.z,c.x,c.z,p.l): var s:=.35-v.length()*.3; if s>bs: bs=s; best={"f":func(): G.open_corpse(c),"t":tr("Search body"),"at":Vector3(c.x,c.l*3.0+.6,c.z)}
 	for iy in range(y-1,y+2):
 		for ix in range(x-1,x+2):
@@ -263,31 +304,39 @@ func best_act()->Dictionary:
 			var v:=Vector2(c.x-p.x,c.z-p.z)
 			if v.length()<c.half().z+1.2 and f.dot(v.normalized())>.3 and bs<.7 and G.g.reach(p.x,p.z,c.x,c.z,p.l):
 				if c.locked and not G.cars.has_key(c):
-					best={"f":func(): menu(G.inter.car(c),tr(c.d().name)),"t":tr("%s (locked)")%tr(c.d().name),"at":Vector3(c.x,1.9,c.z)}; bs=.7
+					best={"hint":tr("Inspect the vehicle for entry options"),"f":func(): menu(G.inter.car(c),tr(c.d().name)),"t":tr("%s (locked)")%tr(c.d().name),"at":Vector3(c.x,1.9,c.z)}; bs=.7
 				else:
 					for a in G.inter.car(c):
-						if a.on: best={"f":a.f,"t":a.t,"at":Vector3(c.x,1.9,c.z)}; bs=.7; break
+						if a.on: best={"hint":tr("In the driver’s seat · %s for ignition")%Keys.name_of("engine"),"f":a.f,"t":a.t,"at":Vector3(c.x,1.9,c.z)}; bs=.7; break
 	for n in G.npcs.L: if p.reaches(n.x,n.z,n.l,2.2) and bs<.55: best={"f":func(): menu(G.inter.npc(n),n.name),"t":tr("Talk")+" · "+n.name,"at":Vector3(n.x,n.y+2.0,n.z)}
 	return best
-func interact()->void: var b:=best_act(); if not b.is_empty(): b.f.call()
+func interact()->void:
+	if G.player.jump_time>0.: return
+	var b:=best_act()
+	if G.player.busy() and not G.player.car: message(tr("Finish the current action first."),"warn"); return
+	if not b.is_empty(): b.f.call()
+	else: message(tr("Move closer and face the target, or point and press %s.")%Keys.name_of("scene"),"radio")
 # ---- key prompts ----------------------------------------------------------------------------------------------------
+var cue_detail:Label
 var cue:={}; var cuep:PanelContainer; var cuek:Label; var cuet:Label; var bar:=VBoxContainer.new(); var bar_sig:=""
 static func cap(t:String)->PanelContainer: # a little keyboard key
 	var c:=PanelContainer.new(); var st:=StyleBoxFlat.new(); st.bg_color=Color("e8e0c8"); st.border_color=Color("8a8068"); st.border_width_bottom=3; st.set_corner_radius_all(3); st.content_margin_left=6; st.content_margin_right=6; st.content_margin_top=0; st.content_margin_bottom=2; c.add_theme_stylebox_override("panel",st)
 	var l:=Kit.heavy(t,12,Color("1c1a16")); l.name="k"; c.add_child(l); c.mouse_filter=MOUSE_FILTER_IGNORE; l.mouse_filter=MOUSE_FILTER_IGNORE; c.size_flags_vertical=SIZE_SHRINK_CENTER; return c
 func _cues()->void:
-	cuep=PanelContainer.new(); var st:=StyleBoxFlat.new(); st.bg_color=Color("0d191def"); st.border_color=Kit.AMBER; st.border_width_left=3; st.set_corner_radius_all(3); st.set_content_margin_all(7); cuep.add_theme_stylebox_override("panel",st); var c:=cap("E"); cuek=c.get_node("k"); cuet=Kit.label("",14,Color("fff4d0")); cuet.mouse_filter=MOUSE_FILTER_IGNORE
-	var h:=Kit.hbox([c,cuet],8); h.mouse_filter=MOUSE_FILTER_IGNORE; cuep.add_child(h); cuep.mouse_filter=MOUSE_FILTER_IGNORE; cuep.visible=false; hud.add_child(cuep)
-	bar.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT); bar.grow_horizontal=GROW_DIRECTION_BEGIN; bar.grow_vertical=GROW_DIRECTION_BEGIN; bar.offset_right=-12; bar.offset_bottom=-12; bar.mouse_filter=MOUSE_FILTER_IGNORE; bar.add_theme_constant_override("separation",3); hud.add_child(bar)
+	cuep=PanelContainer.new(); var st:=StyleBoxFlat.new(); st.bg_color=Color("0d191def"); st.border_color=Kit.AMBER; st.border_width_left=3; st.set_corner_radius_all(3); st.set_content_margin_all(7); cuep.add_theme_stylebox_override("panel",st); var c:=cap("E"); cuek=c.get_node("k"); cuet=Kit.label("",13,Color("fff4d0")); cuet.mouse_filter=MOUSE_FILTER_IGNORE
+	cue_detail=Kit.label("",12,Kit.DIM); cue_detail.mouse_filter=MOUSE_FILTER_IGNORE
+	var lines:=Kit.vbox([cuet,cue_detail],1); lines.mouse_filter=MOUSE_FILTER_IGNORE
+	var h:=Kit.hbox([c,lines],6); h.mouse_filter=MOUSE_FILTER_IGNORE; cuep.add_child(h); cuep.mouse_filter=MOUSE_FILTER_IGNORE; cuep.visible=false; hud.add_child(cuep)
+	bar.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT); bar.grow_horizontal=GROW_DIRECTION_BEGIN; bar.grow_vertical=GROW_DIRECTION_BEGIN; bar.offset_right=-12; bar.offset_bottom=-12; bar.mouse_filter=MOUSE_FILTER_IGNORE; bar.add_theme_constant_override("separation",3); hud.add_child(bar); field.compact(bar,Vector2.ONE)
 func _keybar()->void:
 	var p:=G.player; var L:=[]; var gun:bool=p.eq.get("primary")!=null and p.eq.primary.cat()=="gun"; var LM:=tr("Left click"); var RM:=tr("Right click"); var HR:=tr("Hold right")
 	if int(Keys.opt("keybar",1))==1:
 		if G.build: L=[[LM,tr("Place")],[Keys.name_of("rot_l")+" "+Keys.name_of("rot_r"),tr("Rotate")],[RM,tr("Cancel")]]
-		elif p.car: L=[[Keys.name_of("up")+" "+Keys.name_of("down"),tr("Accelerate / reverse")],[Keys.name_of("left")+" "+Keys.name_of("right"),tr("Steer")],[Keys.name_of("engine"),tr("Start / stop engine")],[Keys.name_of("shove"),tr("Handbrake")],[Keys.name_of("light"),tr("Headlights")],[Keys.name_of("horn"),tr("Horn")],[Keys.name_of("interact"),tr("Get out")]]
+		elif p.car: L=[[Keys.name_of("up")+" "+Keys.name_of("down"),tr("Accelerate / reverse")],[Keys.name_of("left")+" "+Keys.name_of("right"),tr("Steer")],[Keys.name_of("engine"),tr("No key · Hotwire") if not p.rider and not p.car.eng and G.cars.needs_key(p.car) else tr("Start / stop engine")],[Keys.name_of("shove"),tr("Handbrake")],[Keys.name_of("light"),tr("Headlights")],[Keys.name_of("horn"),tr("Horn")],[Keys.name_of("interact"),tr("Get out")]]
 		elif gun and p.eq.primary.has("bow"):
 			L=[[HR,tr("Draw bow")],[LM,tr("Release arrow")],[Keys.name_of("reload"),tr("Switch arrows")]]
 		elif aiming:
-			L=[[LM,tr("Shoot") if gun else tr("Attack")],[Keys.name_of("reload") if gun else Keys.name_of("shove"),tr("Reload") if gun else tr("Shove")]]
+			L=[[LM,tr("Shoot") if gun else tr("Attack")],[Keys.name_of("reload") if gun else Keys.name_of("shove"),tr("Reload") if gun else tr("Jump")]]
 		elif G.threat>0 or G.threat_close>0:
 			L=[[HR,tr("Aim")],[LM,tr("Shoot") if gun else tr("Attack")],[RM,tr("Shove")],[Keys.name_of("run"),tr("Sprint")]]
 		elif G.real<32:
@@ -358,6 +407,8 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		pointer_live=false; ctrl_held=false; pointer_held=false; rmb=-1.0; aiming=false
 func _input(e:InputEvent)->void:
+	if e is InputEventKey and e.pressed and not e.echo and e.is_action("debug") and wins.has("debug"):
+		_dbg_toggle(); get_viewport().set_input_as_handled(); return
 	if e is InputEventKey and not e.pressed and e.physical_keycode==KEY_CTRL and ctrl_held:
 		ctrl_held=false
 		if not ctrl_chord and G and G.player and not G.over and not G.sleeping and not typing() and wins.is_empty() and app.menu==null and not popup.visible: G.player.crouch=not G.player.crouch
@@ -394,7 +445,7 @@ func _key(e:InputEventKey)->bool:
 				world_menu(size*.5 if G.stage.immersive else pointer)
 		elif e.is_action("quiet"): p.quiet_walk=not p.quiet_walk
 		elif e.is_action("interact"): interact()
-		elif e.is_action("shove") and p.car==null: p.push()
+		elif e.is_action("shove") and p.car==null and wins.is_empty(): p.jump()
 		elif e.is_action("crouch"):
 			if e.physical_keycode==KEY_CTRL: ctrl_held=true; ctrl_chord=false
 			else: p.crouch=not p.crouch
@@ -423,9 +474,9 @@ func _said(t:String,e:LineEdit)->void:
 	e.queue_free()
 func _dbg_toggle()->void:
 	if G.client(): message(tr("Only the host can use the debug tools."),"warn"); return
-	dbg=not dbg; dbgl.text=""; draw_dbg.queue_redraw()
-	if dbg: open("debug")
-	elif wins.has("debug"): shut(wins.debug)
+	if wins.has("debug"): shut(wins.debug); return
+	open("debug")
+	if not G.online() and not G.paused: G.paused=true; wins.debug.set_meta("unpause",true)
 func _esc()->void:
 	if G.sleeping: G.wake(tr("You wake up."),""); return
 	if G.build and not G.build.has("obj"): G.build=null; return
@@ -478,9 +529,15 @@ func _ghost()->void:
 	var c:=Color(.35,.8,.4,.5) if ok else Color(.85,.25,.2,.5); gh.material_override.set_shader_parameter("col",Vector4(c.r,c.g,c.b,c.a))
 	if b.kind=="edge": var v:=Grid.cell_of(a[1]>>1); var w:bool=a[1]&1; gh.position=Vector3(v.x+(0.0 if w else .5),v.z*3.0+.8,v.y+(.5 if w else 0.0)); gh.rotation.y=PI*.5 if w else 0.0
 	else: gh.position=a[2]+Vector3(0,.05,0); gh.rotation.y=int(b.rot)*PI*.5
-	hint.text=tr("%s — click to place, wheel or Z/X to turn, right-click to stop")%tr(b.name); hint.position=get_viewport().get_mouse_position()+Vector2(16,14)
+	var far:=Vector2(G.player.aim_at.x-G.player.x,G.player.aim_at.z-G.player.z).length()>5.
+	hint.text=tr("%s — click to place, wheel or Z/X to turn, right-click to stop")%tr(b.name) if ok else tr("Build within 5 m. Move closer." if far else "Clear the footprint and check support. Rotate with the wheel.")
+	hint.reset_size(); hint.position=(pointer+Vector2(16,14)).clamp(Vector2(8,8),size-hint.size-Vector2(10,10))
 func _place()->void:
-	if ghost_a.is_empty() or not ghost_a[0]: G.say(tr("It does not fit there."),"warn"); return
+	if ghost_a.is_empty() or not ghost_a[0]:
+		var p:=G.player
+		var away:=Vector2(p.aim_at.x-p.x,p.aim_at.z-p.z).length()>5.
+		G.say(tr("Build within 5 m. Move closer.") if away else tr("Clear the footprint and check support. Rotate with the wheel."),"warn")
+		return
 	if G.player.busy(): return
 	G.do_build(ghost_a)
 # ---- windows --------------------------------------------------------------------------------------------------------------
@@ -490,13 +547,18 @@ func toggle(n:String)->void:
 func shut(w:Win)->void:
 	var k=wins.find_key(w)
 	if k!=null: wins.erase(k)
+	if k=="debug" and console: console.cancel=true
 	if k=="inv" and wins.has("loot"): shut(wins.loot)
 	if w.has_meta("unpause"): G.paused=false
+	if k in ["map","pause"]:
+		hud_t=0.
+		field.visible=not wins.has("map") and not wins.has("pause")
+		_direction()
 	if k=="pause" and wins.has("invite"): shut(wins.invite)
 	w.queue_free()
 func open(n:String,arg=null)->void:
 	if G.sleeping: return
-	var S:=size; var W:={"inv":["Inventory",_inv,Vector2(98,138),Vector2(388,120)],"loot":["Nearby",_loot,Vector2(S.x-410,138),Vector2(390,120)],"health":["Health",_health,Vector2(60,60),Vector2(560,100)],"skills":["Character",_skills,Vector2(80,60),Vector2(520,100)],"craft":["Crafting",_craft,Vector2(S.x*.5-481,maxf(15,S.y*.5-318)),Vector2(962,100)],"build":["Construction",_build,Vector2(60,60),Vector2(470,100)],"map":["County map",_map,Vector2(S.x*.5-518,maxf(14,S.y*.5-318)),Vector2(1036,570)],"settle":["Settlement",_settle,Vector2(S.x*.5-330,60),Vector2(660,100)],"help":["Survival Guide",_help,Vector2(S.x*.5-330,60),Vector2(660,100)],"pause":["Paused",_pause,Vector2(S.x*.5-130,clampf((S.y-560)*.5,16,S.y*.25)),Vector2(260,100)],"car":["Vehicle",_car,Vector2(S.x*.5-250,80),Vector2(500,100)],"trade":["Trade",_trade,Vector2(S.x*.5-360,80),Vector2(720,100)],"debug":["Debug Tools",_debug,Vector2(S.x-330,170),Vector2(300,100)]}
+	var S:=size; var W:={"inv":["Inventory",_inv,Vector2(98,138),Vector2(388,120)],"loot":["Nearby",_loot,Vector2(S.x-410,138),Vector2(390,120)],"health":["Health",_health,Vector2(60,60),Vector2(560,100)],"skills":["Character",_skills,Vector2(80,60),Vector2(520,100)],"craft":["Crafting",_craft,Vector2(S.x*.5-481,maxf(15,S.y*.5-318)),Vector2(962,100)],"build":["Construction",_build,Vector2(60,60),Vector2(470,100)],"map":["County map",_map,Vector2(S.x*.5-518,maxf(14,S.y*.5-318)),Vector2(1036,570)],"settle":["Settlement",_settle,Vector2(S.x*.5-330,60),Vector2(660,100)],"help":["Survival Guide",_help,Vector2(S.x*.5-330,60),Vector2(660,100)],"pause":["Paused",_pause,Vector2(S.x*.5-130,clampf((S.y-560)*.5,16,S.y*.25)),Vector2(260,100)],"car":["Vehicle",_car,Vector2(S.x*.5-250,80),Vector2(500,100)],"trade":["Trade",_trade,Vector2(S.x*.5-360,80),Vector2(720,100)],"debug":["Debug Tools",_debug,Vector2(S.x*.5-400,72),Vector2(800,100)]}
 	if n=="craft" and arg!=null: cgroup=str(arg); bench.from_item=""; ctext=""; bench.chosen=""
 	if n=="trade": trade=arg
 	if n=="car": wins.erase("car") if not wins.has("car") else shut(wins.car); car_sel=arg
@@ -568,6 +630,7 @@ func _inv(b:VBoxContainer)->void:
 	if p.eq.get("back"): var bg:ItemBox=p.eq.back.box; b.add_child(Kit.label("%s  %.1f / %.0f kg"%[tr(p.eq.back.d().name),bg.weight(),bg.cap],12,Color("c8bfa0"))); b.add_child(_list(bg,list_h*.41,func(i,fr): move_item(i,fr,bg)))
 	b.add_child(Kit.label(tr("Double-click to transfer · Drag to a quick slot"),12,Kit.DIM))
 func _loot(b:VBoxContainer)->void:
+	b.add_child(Kit.label(tr("Double-click to transfer · Right-click for uses"),12,Kit.DIM))
 	var wk:=G.workshop; var tracking:=wk.goal(); wanted=wk.shopping(tracking)
 	if tracking!="":
 		var recipe:PackedStringArray=wk.book[tracking]
@@ -702,9 +765,17 @@ func _health(b:VBoxContainer)->void:
 		if w.stitched: d.append(tr("stitched"))
 		if w.germ>25: d.append(tr("infected"))
 		var h:=Kit.hbox([Kit.label("%s: %s"%[tr(PN[k]),", ".join(d)],12,Kit.BAD if w.bleed>.05 and w.dress<.05 or w.germ>40 else Kit.INK)],3); var bh:=HBoxContainer.new(); bh.add_theme_constant_override("separation",3)
+		var missing:=PackedStringArray()
 		for t in [["bandage","Bandage",w.dress<.3],["disinf","Disinfect",w.clean<.95],["suture","Stitch",w.deep and not w.stitched],["splint","Splint",w.frac>1 and not w.splint],["off","Remove",w.dress>.0]]:
-			if t[2]: var q:=Kit.button(tr(t[1]),func(): G.inter.treat(k,t[0])); q.disabled=t[0]!="off" and p.find(func(i): return i.has(t[0]))==null; q.add_theme_font_size_override("font_size",11); bh.add_child(q)
+			if not t[2]: continue
+			var q:=Kit.button(tr(t[1]),func(): G.inter.treat(k,t[0]))
+			q.disabled=t[0]!="off" and p.find(func(i): return i.has(t[0]))==null
+			q.add_theme_font_size_override("font_size",11); bh.add_child(q)
+			if q.disabled:
+				var item:=tr({"bandage":"Bandage or ripped cloth","disinf":"Disinfectant","suture":"Suture Kit","splint":"Splint"}[t[0]])
+				missing.append(item); q.tooltip_text=tr("Missing: %s")%item
 		r.add_child(h); r.add_child(bh)
+		if not missing.is_empty(): r.add_child(bench.label(tr("Missing: %s")%" / ".join(missing),12,Kit.WARN,205))
 	if r.get_child_count()==0: r.add_child(Kit.label(tr("No injuries."),12,Kit.DIM))
 	b.add_child(Kit.hbox([doll,g,Kit.scroll(r,Vector2(230,250))],14))
 func _draw_doll(c:Control)->void:
@@ -752,7 +823,19 @@ func _car(b:VBoxContainer)->void:
 	var c=car_sel; if c==null: return
 	b.add_child(Kit.label(tr(c.d().name),15)); b.add_child(Kit.label(tr("Bodywork %d%%   Fuel %.1f / %.0f L   Battery charge %d%%   Trunk %.0f kg   Seats %d")%[int(c.body*100),c.fuel,float(c.d().tank),int(c.batt*100),float(c.d().trunk),int(c.d().seats)],12,Kit.DIM))
 	for k in ["engine","battery","tires","brakes"]: var q:=Kit.button(tr("Repair or replace"),func(): G.inter.car_fix(c,k)); q.disabled=G.player.find(func(i): return str(i.g("part",""))==k)==null and (k=="battery" or G.player.count("scrapmetal")==0) or G.player.tool("wrench")==null; var l:=Kit.label(tr(k.capitalize()),13); l.custom_minimum_size.x=90; b.add_child(Kit.hbox([l,Kit.bar(c.parts[k],1,Kit.GOOD if c.parts[k]>.5 else (Kit.WARN if c.parts[k]>.2 else Kit.BAD),170,"%d%%"%int(c.parts[k]*100)),Kit.label("%d%%"%int(c.parts[k]*100),12),q]))
-	b.add_child(Kit.label(tr("A wrench is needed. Spare parts restore most of the condition; scrap metal only patches."),11,Kit.DIM)); var hw:=Kit.button(tr("Hotwire") if not c.hot and not c.key and not G.cars.has_key(c) else tr("Key or wiring ready"),func(): G.player.start(tr("Hotwiring"),9-G.player.level("electrical"),func(): c.hot=true; G.say(tr("The ignition is bypassed."),"good"),{"snd":"tools","noise":5,"xp":["electrical",12]})); hw.disabled=c.hot or c.key or G.cars.has_key(c) or (G.player.level("electrical")<1 and G.player.level("mechanics")<2 and G.player.occ!="burglar"); hw.tooltip_text=tr("Needs Electrical 1, Mechanics 2, or a burglar's experience."); b.add_child(hw)
+	b.add_child(Kit.label(tr("A wrench is needed. Spare parts restore most of the condition; scrap metal only patches."),11,Kit.DIM))
+	if G.cars.needs_key(c):
+		b.add_child(HSeparator.new())
+		b.add_child(Kit.heavy(tr("No key · Hotwire"),15,Kit.WARN))
+		b.add_child(Kit.label(G.cars.hotwire_hint(),13,Kit.INK))
+		var hw:=Kit.button(tr("Hotwire"),G.cars.hotwire.bind(c))
+		hw.disabled=not G.cars.trained() or G.player.busy()
+		if not hw.disabled: Kit.highlight(hw)
+		b.add_child(hw)
+		if hw.disabled: b.add_child(Kit.label(tr("Find the matching key or use %s to check your skills.")%Keys.name_of("skills"),12,Kit.DIM))
+	else:
+		var issue:=G.cars.can_start(c)
+		b.add_child(Kit.label(tr(issue) if issue!="" else tr("Press %s to start the engine.")%Keys.name_of("engine"),13,Kit.WARN if issue!="" else Kit.GOOD))
 func _trade(b:VBoxContainer)->void:
 	var n=trade; if n==null or not n.alive(): return
 	b.add_child(Kit.label("%s   %s %d   %s %d   %s"%[n.name,tr("Trust"),int(n.trust),tr("Health"),int(n.hp),tr("Goal: %s")%tr(n.goal)],12,Color("c8bfa0"))); var a:=VBoxContainer.new(); var c:=VBoxContainer.new()
@@ -793,22 +876,17 @@ func _map(b:VBoxContainer)->void:
 
 func _direction()->void:
 	var t:=G.trails; var key:=t.current()
-	var dest:=t.target(key)
+	var dest:=t.target(key) if t.manual_target() else Vector2.INF
 	if not dest.is_finite():
-		field.tracker.visible=false
+		field.tracker.visible=false; field.guide_target=Vector2.INF; field.track_dir=Vector2.ZERO; field.queue_redraw()
 		return
 	var pos:=Vector2(G.player.x,G.player.z); var dist:=pos.distance_to(dest)
-	var label:=t.title(key); var detail:="%s   ·   %d m   ·   %s"%[G.compass(dest.x,dest.y),roundi(dist),Keys.name_of("map")+" "+tr("Map")]
+	var label:=t.title(key); var detail:="%s · %d m · %s"%[G.compass(dest.x,dest.y),roundi(dist),Keys.name_of("map")]
 	var tip:=tr("Press %s to change destination.")%Keys.name_of("map")
 	if t.cases.has(key):
 		var o:WObj=t.cases[key]; tip=t.location(o)+"\n"+t.hint(key)+"\n"+tip
 		if dist<14: detail="%s   ·   %d m"%[t.location(o),roundi(dist)]
 		if G.player.can_touch(o): detail=tr("Use %s at the case")%Keys.name_of("interact")
-	t.road.update(dest)
-	if not t.road.line.is_empty():
-		detail=tr("By road · about %d m")%roundi(t.road.length)+"   ·   "+G.compass(t.road.next.x,t.road.next.y)
-		tip+="\n"+tr("Follow solid lines along roads. Dashes show direction off-road.")
-		dest=t.road.next
 	field.track(label,detail,dest,tip)
 func note(i:Item)->void:
 	var letter:=G.trails.read_letter(i.text)
@@ -827,13 +905,13 @@ func note(i:Item)->void:
 		if not letter.is_empty():
 			var key:String=G.trails.ROADS[int(i.text.get_slice(":",1))][0]
 			var show:=Kit.button(tr("Show on map"),func():
-				G.trails.pin(key); shut(w); open("map")
+				G.trails.pin(key,true); shut(w); open("map")
 				if chart: chart._switch(0); chart._choose(key)
 			)
 			Kit.highlight(show); b.add_child(show)
 	w.setup(self,tr(i.d().name),display,size*.5-Vector2(216,140),Vector2(436,90))
 	G.player.body.bored=maxf(0,G.player.body.bored-3)
-const HELP:=[["Moving","WASD to move. Hold Shift to sprint. Caps Lock toggles quiet steps. Ctrl crouches: slower, but the dead hear and see you far less. Z and X turn the camera, the wheel zooms."],["Fighting","Hold the right button to aim, left button to swing or shoot. Tap right to shove. Space also shoves. Fight one at a time, keep your stamina up, and hit them while they are down. Guns bring everything within hundreds of steps."],["Sound","Everything makes noise: steps, doors, hammering, engines, alarms. The dead walk to where they last heard or saw something, search, then lose interest. Close doors, draw curtains, break line of sight."],["Looting","Press E or point and press Tab. Rooms hold what you would expect: tools in garages, medicine in bathrooms and the pharmacy, seeds at the hardware store."],["Wounds","Open Health. Bandage bleeding first, then disinfect. Stitch deep wounds, splint fractures. Dirty dressings and dirty skin cause infection. Most bites carry something worse."],["Weather","Rain soaks you, wet clothes do not insulate, cold kills quietly. Shelter, dry clothes, a fire or a powered house will warm you."],["Power and water","The grid and the mains will fail. Fridges stop, food spoils, taps run dry. Store water early, build rain collectors, find a generator and its manual."],["Building","Open Construction, pick a blueprint, click to place. You can move most furniture. Barricade windows with a hammer, planks and nails."],["Food","Till garden plots in season, water them, harvest at 100%. Pickle, dry or freeze surplus. Hens need feed. Traps and rods work near trees and water."],["People","Survivors have their own needs. Treat wounds, share food, earn trust. A Settlement Board lets them join and take jobs."],["The county","The substation, waterworks, radio station and fuel depot can be repaired with the right parts and skills. Everyone benefits, including you."],["Time","Tab-row buttons or the period key change speed, P pauses. Sleep in a proper bed. The game autosaves every twelve hours and when you wake; F5 saves."]]
+const HELP:=[["Moving","WASD to move. Hold Shift to sprint. Caps Lock toggles quiet steps. Ctrl crouches: slower, but the dead hear and see you far less. Z and X turn the camera, the wheel zooms."],["Fighting","Hold the right button to aim, left button to swing or shoot. Tap right to shove. Space jumps or vaults a low fence. Fight one at a time, keep your stamina up, and hit them while they are down. Guns bring everything within hundreds of steps."],["Sound","Everything makes noise: steps, doors, hammering, engines, alarms. The dead walk to where they last heard or saw something, search, then lose interest. Close doors, draw curtains, break line of sight."],["Looting","Press E or point and press Tab. Rooms hold what you would expect: tools in garages, medicine in bathrooms and the pharmacy, seeds at the hardware store."],["Wounds","Open Health. Bandage bleeding first, then disinfect. Stitch deep wounds, splint fractures. Dirty dressings and dirty skin cause infection. Most bites carry something worse."],["Weather","Rain soaks you, wet clothes do not insulate, cold kills quietly. Shelter, dry clothes, a fire or a powered house will warm you."],["Power and water","The grid and the mains will fail. Fridges stop, food spoils, taps run dry. Store water early, build rain collectors, find a generator and its manual."],["Building","Open Construction, pick a blueprint, click to place. You can move most furniture. Barricade windows with a hammer, planks and nails."],["Food","Till garden plots in season, water them, harvest at 100%. Pickle, dry or freeze surplus. Hens need feed. Traps and rods work near trees and water."],["People","Survivors have their own needs. Treat wounds, share food, earn trust. A Settlement Board lets them join and take jobs."],["The county","The substation, waterworks, radio station and fuel depot can be repaired with the right parts and skills. Everyone benefits, including you."],["Time","Tab-row buttons or the period key change speed, P pauses. Sleep in a proper bed. The game autosaves every twelve hours and when you wake; F5 saves."]]
 func _help(b:VBoxContainer)->void:
 	var v:=VBoxContainer.new()
 	var extras:=[
@@ -854,7 +932,9 @@ func _help(b:VBoxContainer)->void:
 func _room(b:VBoxContainer)->void:
 	var n:=G.net
 	if not G.online():
-		b.add_child(Kit.button(tr("Open to friends (multiplayer)"),func(): app.open_room(true))); return
+		b.add_child(Kit.button(tr("Open to friends (multiplayer)"),func(): app.open_room(true)))
+		b.add_child(Kit.button("开启 Funnel 公网房间",func(): app.open_room(true,true),"通过 Tailscale 对公网开放本局，仅与可信朋友分享链接。"))
+		return
 	var who:=[n.me]+n.mates.values().map(func(m): return m.name)
 	var roster:=Kit.label(tr("In this room (%d): %s")%[who.size(),", ".join(who)],13,Kit.GOOD)
 	roster.custom_minimum_size.x=300; roster.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; b.add_child(roster)
@@ -875,6 +955,21 @@ func invite()->void:
 func _invitations(b:VBoxContainer)->void:
 	if not G.online() or G.client(): return
 	var n:=G.net
+	if n.web_room:
+		b.add_child(Kit.heavy("Funnel 公网房间",17,Kit.AMBER))
+		b.add_child(Kit.label("朋友不需要安装 Tailscale。使用同版游戏，在联机页粘贴链接并测试连接。",14))
+		var result:=Kit.label("仅发送给可信朋友，关房后链接失效。",13,Kit.DIM); b.add_child(result)
+		b.add_child(Kit.hbox([Kit.button("复制公网邀请链接",func():
+			DisplayServer.clipboard_set(n.funnel.url); result.text="已复制，请朋友粘贴到联机页。"
+		),Kit.button("测试公网回连",func():
+			result.text="正在检查公网回连…"
+			var verdict:String=await n.probe(n.funnel.url)
+			if is_instance_valid(result): result.text=verdict
+		),Kit.button("返回游戏",func():
+			shut(wins.invite)
+			if wins.has("pause"): shut(wins.pause)
+		)]))
+		return
 	var help:=Kit.label(tr("On the same network, friends can click your room. Otherwise copy the code for the network you share."),14)
 	help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; help.custom_minimum_size.x=570; b.add_child(help)
 	var entries:=n.host_addresses.duplicate(true)
@@ -956,16 +1051,28 @@ func _again()->void:
 	if over: over.queue_free(); over=null
 	var tw:=create_tween(); tw.tween_property(black,"color:a",0.0,1.0); G.respawn(G.net.my_ch)
 # ---- developer tools -----------------------------------------------------------------------------------------------------------
+var console
 func _debug(b:VBoxContainer)->void:
-	var p:=G.player; var row:=func(a:Array): b.add_child(Kit.hbox(a,4))
-	row.call([Kit.button("+1 h",func(): for q in 60: G.tick_minute()),Kit.button("+1 day",func(): for q in 1440: G.tick_minute()),Kit.button("Noon",func(): while int(G.sim.hour())!=12: G.tick_minute()),Kit.button("Midnight",func(): while int(G.sim.hour())!=0: G.tick_minute())])
-	row.call([Kit.button("Clear",_wx.bind("clear")),Kit.button("Rain",_wx.bind("rain")),Kit.button("Storm",_wx.bind("storm")),Kit.button("Fog",_wx.bind("fog")),Kit.button("Snow",func(): G.sim.snow=1.0-G.sim.snow)])
-	row.call([Kit.button("20 zombies",func(): spawn_z(20)),Kit.button("150 zombies",func(): spawn_z(150)),Kit.button("Clear zombies",func(): G.zeds.L.clear()),Kit.button("Survivor",func(): var c:=G.free_near(p.x+3,p.z+3); G.npcs.spawn(c.x,c.y,false))])
-	row.call([Kit.button("God: %s"%G.god,func(): G.god=not G.god; wins.debug.refresh()),Kit.button("See all",func(): G.god_eye=not G.god_eye; G.stage.overlay.set_shader_parameter("reveal",1.0 if G.god_eye else 0.0)),Kit.button("Heal",func(): var f:=p.body.fx; p.body=Body.new(); p.body.fx=f),Kit.button("Skills 10",func(): for k in p.lv: p.lv[k]=10),Kit.button("Density",func(): density=not density; draw_dbg.queue_redraw())])
-	row.call([Kit.button("Builder kit",func(): kit(["hammer","saw","screwdriver","wrench","propane","shovel","needle"],["plank","nails","screws","wire","electronics","sheetmetal","scrapmetal","pipes","rag","stone","twigs","tarp","jar"])),Kit.button("Food kit",func(): kit(["beans","stew","steak","waterbottle","canopener"],["seed_corn","seed_tomato"])),Kit.button("Arms kit",func(): kit(["pistol","shotgun","rifle","axe","backpack"],["ammo9","shells","ammo308","bandage"]))])
-	row.call([Kit.button("Power on/off",func(): G.sim.power_day=-1.0 if G.sim.day()<G.sim.power_day else 9999.0),Kit.button("Water on/off",func(): G.sim.water_day=-1.0 if G.sim.day()<G.sim.water_day else 9999.0)]); var h:=HFlowContainer.new(); h.custom_minimum_size.x=300
-	for e in ["car_alarm","house_alarm","gunfire","horde","heli","cache","distress","survivor","outage","siren"]: h.add_child(Kit.button(e,func(): G.sim.run_event(e)))
-	b.add_child(h); var it:=LineEdit.new(); it.placeholder_text="item id, Enter to spawn"; it.text_submitted.connect(func(t): if DB.items.has(t): p.give(Item.make(t,10)); it.text=""); b.add_child(it)
+	if not console: console=preload("res://src/ui/test_console.gd").new(self)
+	console.render(b)
+func _legacy_debug(b:VBoxContainer)->void:
+	b.add_child(Kit.heavy("触发世界事件",15,Kit.WARN))
+	var names:={"car_alarm":"车辆警报","house_alarm":"建筑警报","gunfire":"远处枪声","horde":"尸群迁移","heli":"直升机","cache":"补给箱","distress":"求救信号","survivor":"幸存者来访","outage":"停电","siren":"风暴警报"}
+	var events:=GridContainer.new(); events.columns=5
+	for key in names:
+		var button:=Kit.button(names[key],G.sim.run_event.bind(key))
+		button.custom_minimum_size.x=144; events.add_child(button)
+	b.add_child(events)
+	b.add_child(Kit.label("事件会按当前地点和世界条件选择目标，车辆警报需要附近有可用车辆。",12,Kit.DIM))
+	b.add_child(Kit.heavy("测试套装",15,Kit.WARN))
+	b.add_child(Kit.hbox([
+		Kit.button("建造工具",func(): kit(["hammer","saw","shovel","screwdriver","wrench","propane"],["plank","nails","screws","wire","scrapmetal","sheetmetal"])),
+		Kit.button("食品与饮水",func(): kit(["waterbottle","canopener","kitchenknife","beans","soup","stew"],[])),
+		Kit.button("武器与弹药",func(): kit(["pistol","shotgun","rifle","axe","backpack"],["ammo9","shells","ammo308","bandage"])),
+		Kit.button("医疗用品",func(): kit(["suture","disinfectant","splint"],["bandage","rag"])),
+		Kit.button("性能数据",func(): dbg=not dbg; dbgl.text=""; draw_dbg.queue_redraw())
+	]))
+	b.add_child(Kit.label("测试会改变当前世界。长时间模拟前，可在时间页先保存独立副本。",12,Kit.DIM))
 func kit(one:Array,stack:Array)->void:
 	for i in one: var it:=Item.make(i); it.water=float(it.g("cap",0)) if it.cat()=="water" else 0.0; G.player.inv.add(it)
 	for i in stack: G.player.inv.add(Item.make(i,40))

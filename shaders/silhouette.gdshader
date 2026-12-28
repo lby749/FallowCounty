@@ -18,13 +18,21 @@ void vertex(){
 	NORMAL=normalize((a*vec4(NORMAL,0.)).xyz);
 }
 void fragment(){
-	float z=texture(scene_depth,SCREEN_UV).r;
-	float gap=(z-FRAGCOORD.z)/abs(PROJECTION_MATRIX[2][2]);
+	// Reconstruct the opaque surface in view space for both camera projections.
+	float depth=textureLod(scene_depth,SCREEN_UV,0.).r;
+	vec3 ndc=vec3(SCREEN_UV*2.-1.,depth);
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	gap*=2.;
+	ndc.z=depth*2.-1.;
 #endif
-	if(gap<.82) discard;
-	float rim=1.-abs(dot(NORMAL,VIEW));
-	ALBEDO=enc(mix(vec3(.56,.40,.19),vec3(1.,.91,.63),smoothstep(.15,.88,rim)));
-	ALPHA=.78;
+	vec4 surface=INV_PROJECTION_MATRIX*vec4(ndc,1.);
+	if(surface.w<=0.) discard;
+	vec3 view_hit=surface.xyz/surface.w;
+	float gap=view_hit.z-VERTEX.z;
+	if(gap<.38) discard;
+	// Hair, backpack and crossed arms can overlap the player's own mesh.
+	vec3 hit=(INV_VIEW_MATRIX*vec4(view_hit,1.)).xyz-MODEL_MATRIX[3].xyz;
+	if(length(hit.xz)<.52 && hit.y<2.04 && hit.y>-.14) discard;
+	float rim=smoothstep(.16,.86,1.-abs(dot(NORMAL,VIEW)));
+	ALBEDO=enc(mix(vec3(.52,.35,.15),vec3(1.,.87,.53),rim));
+	ALPHA=mix(.48,.86,rim)*smoothstep(.38,.64,gap);
 }

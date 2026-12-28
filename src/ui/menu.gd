@@ -61,7 +61,7 @@ func multi()->void:
 	room_name.placeholder_text=tr("Your name (optional)")
 	room_name.text=str(Keys.opt("coop_name",""))
 	join_col.add_child(room_name)
-	join_field=LineEdit.new(); join_field.placeholder_text=tr("FC invite code or host address")
+	join_field=LineEdit.new(); join_field.placeholder_text="FC 邀请码 / 公网邀请链接 / 主机地址"
 	join_field.max_length=260; join_field.text=addr
 	join_field.text_changed.connect(func(t): addr=t)
 	join_field.text_submitted.connect(func(t): _to(t)); join_col.add_child(join_field)
@@ -71,14 +71,37 @@ func multi()->void:
 		join_field.text=text; addr=text
 	)
 	var connect_button:=_next(tr("Join"),func(): _to(join_field.text)); connect_button.size_flags_horizontal=SIZE_EXPAND_FILL
-	join_col.add_child(Kit.hbox([connect_button,paste]))
+	join_col.add_child(Kit.hbox([connect_button,paste,Kit.button("测试连接",_probe)]))
 	join_col.add_child(Kit.button(tr("Choose a character first"),func(): _to(join_field.text,false)))
 	if not join_error.is_empty():
 		var alert:=_para(join_error,760); alert.add_theme_color_override("font_color",Kit.BAD); v.add_child(alert)
 	v.add_child(Kit.hbox([Kit.icon("signal",19,Kit.GOOD),Kit.heavy(tr("Rooms on this network"),16),Kit.spacer(),Kit.button(tr("Refresh"),func(): app.net.stop_looking(); app.net.look_for_rooms(); fsig="?"; _rooms())]))
 	found=VBoxContainer.new(); fsig="?"; v.add_child(Kit.scroll(found,Vector2(790,90))); _rooms()
-	v.add_child(_para(tr("Same Wi-Fi? Click a room. Playing apart? Connect with Tailscale, then paste the host’s FC code."),778))
-	v.add_child(Kit.hbox([Kit.button(tr("Back"),func(): app.net.stop_looking(); join_error=""; title()),Kit.spacer(),Kit.button(tr("Remote play guide"),_guide)]))
+	net_hint=_para("同一网络可直接进房。异地可用 Funnel，只有房主需要登录 Tailscale。",775)
+	v.add_child(net_hint)
+	v.add_child(Kit.hbox([Kit.button(tr("Back"),func(): app.net.stop_looking(); join_error=""; title()),Kit.spacer(),Kit.button("Funnel 公网开房",_public_page),Kit.button("网络检测与安装",_public_page),Kit.button(tr("Remote play guide"),_guide)]))
+var net_hint:Label
+func _probe()->void:
+	var original:=net_hint
+	var endpoint:=join_field.text.strip_edges()
+	original.text="正在联系房主…"
+	var message:String=await app.net.probe(endpoint)
+	if is_instance_valid(original): original.text=message
+func _public_page()->void:
+	var v:=panel(720)
+	v.add_child(Kit.heavy("远程联机  /  Tailscale Funnel",21))
+	v.add_child(_para("这台电脑当服务器。房主需要安装并登录 Tailscale，朋友只需同版游戏。局域网仍可直接使用原来的开房按钮。",660))
+	var status:=Kit.label("点击检测，查看本机连接状态。",14,Kit.CYAN); v.add_child(status)
+	var tool=app.net.funnel
+	v.add_child(Kit.hbox([Kit.button("检测本机",func(): status.text=tool.detect()),Kit.button("打开 Tailscale" if tool.installed() else "安装 Tailscale",tool.install_or_open),Kit.button("Funnel 官方说明",func(): OS.shell_open("https://tailscale.com/kb/1223/funnel"))]))
+	v.add_child(HSeparator.new())
+	v.add_child(_para("开启后会通过公网 8443 转发到本机游戏。首次使用可能需要在 Tailscale 网页授权。只把房间链接给信任的朋友。退出房间时停止转发。",660))
+	v.add_child(_para("快速开房会建立新世界。要用已有世界，进入存档后按 Esc → 开启 Funnel 公网房间。朋友在联机页粘贴链接，可先测试连接。",660))
+	v.add_child(Kit.hbox([Kit.button(tr("Back"),multi),Kit.spacer(),_next("开启公网并快速开房",func():
+		status.text=tool.detect()
+		if tool.connected:
+			app.net.stop_looking(); _quick(true,true)
+	)]))
 func _guide()->void:
 	var v:=panel(700)
 	v.add_child(Kit.heavy(tr("Remote play guide"),23))
@@ -209,14 +232,15 @@ func _entry(kind:String,t:String,call:Callable,primary:=false)->Button:
 		b.add_theme_color_override("font"+infix+"_color",fg); b.add_theme_color_override("icon"+infix+"_color",fg)
 	return b
 
-func _quick(hosting:=false)->void:
+func _quick(hosting:=false,public_room:=false)->void:
 	var professions:=["carpenter","ranger","mechanic","burglar","chef","doctor","electrician","farmer"]
 	var fem:=randf()<.5
 	mode="host" if hosting else ""; preset="classic"; cfg=Game.DEF.duplicate()
 	ch={"name":("Ada" if fem else "Alex")+" "+["Moran","Reed","Ward","Kelly"].pick_random(),
 		"fem":fem,"head":"casual","skin":Color(SKIN.pick_random()),"hair":Color(HAIR.pick_random()),
 		"tint":Color(TINT.pick_random()),"occ":professions.pick_random(),"traits":[]}
-	_go()
+	if public_room: app.host_new(preset,cfg,ch,true)
+	else: _go()
 
 static func saves()->Array:
 	var o:=[]
@@ -302,10 +326,10 @@ func presets()->void:
 	v.add_child(Kit.hbox([Kit.button(tr("Back"),multi if mode=="host" else title),Kit.spacer(),Kit.icon("time",16,Kit.GOOD),Kit.label(tr("One day to prepare by default. You can also start a year later."),13,Kit.GOOD)]))
 func _pick(r:PackedStringArray)->void:
 	preset=r[0]; cfg=Game.DEF.duplicate(); cfg.world=selected_world; cfg.spawn_site=selected_site
-	cfg.npcs=[32,64,52,90,36,140][selected_world]
+	cfg.npcs=[38,76,62,106,44,168][selected_world]
 	if selected_world==4: cfg.season=3; cfg.weather=1.24
 	for kv in r[3].split(";",false): cfg[kv.get_slice("=",0)]=float(kv.get_slice("=",1))
-	if preset=="recovery": cfg.npcs=mini(240,int([32,64,52,90,36,140][selected_world]*1.3))
+	if preset=="recovery": cfg.npcs=mini(240,int([38,76,62,106,44,168][selected_world]*1.3))
 	for k in ["season","infect","permadeath","kit","start","npcs","zmax"]: cfg[k]=int(cfg[k])
 	sandbox()
 func sandbox()->void:

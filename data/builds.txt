@@ -40,3 +40,5 @@ radiobase|HAM Radio|Power|10|electrical:3|screwdriver|radio*1,electronics*4,wire
 sandbag|Barricade|Defence|5|carpentry:1|hammer|plank*2,scrapmetal*1,nails*6|obj|sandbag|8|0
 signpost|Settlement Board|Settlement|6|carpentry:1|hammer|plank*3,nails*6|obj|signpost|14|0
 range|Practice Target|Defence|4|carpentry:0|-|branch/plank*1,twigs*2,rag*2|obj|archery_target|8|0
+linebench|Production bench|Industry|8|carpentry:0|hammer|plank*3,nails*6,scrapmetal*2|obj|linebench|15|0
+linebin|Line warehouse|Industry|6|carpentry:0|hammer|plank*3,nails*6|obj|linebin|9|0

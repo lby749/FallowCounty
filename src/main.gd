@@ -80,19 +80,50 @@ func _over()->void:
 	if menu==null: menu=Menu.new(); add_child(menu); menu.setup(self)
 func hide_menu()->void:
 	if menu: menu.queue_free(); menu=null
+var load_bar:ProgressBar
+var load_text:Label
+var load_start:=0
+var loading:=false
+var last_phase:=""
+func _progress(amount:int,phase:String)->void:
+	if not is_instance_valid(load_bar): return
+	if _placed() and last_phase!=phase: print("LOAD ",Time.get_ticks_msec()-load_start," ms  ",amount,"  ",phase)
+	last_phase=phase
+	load_bar.value=maxf(load_bar.value,amount)
+	load_text.text=tr(phase)+"     "+str(int(load_bar.value))+"%"
 func _loading()->Control:
-	var c:=ColorRect.new(); c.color=Color(.02,.02,.025); c.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.z_index=50; var l:=Kit.label(tr("Preparing streets and residents… The connected county takes longer to load."),16,Kit.DIM); l.set_anchors_and_offsets_preset(PRESET_CENTER); l.grow_horizontal=GROW_DIRECTION_BOTH; c.add_child(l); add_child(c); return c
+	loading=true; load_start=Time.get_ticks_msec(); last_phase=""
+	var c:=ColorRect.new(); c.color=Color("0d191c"); c.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.z_index=50
+	var center:=CenterContainer.new(); center.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.add_child(center)
+	var box:=VBoxContainer.new(); box.add_theme_constant_override("separation",12); center.add_child(box)
+	box.add_child(Kit.heavy("F A L L O W    C O U N T Y",20,Kit.AMBER))
+	load_text=Kit.label("",15,Kit.INK); box.add_child(load_text)
+	load_bar=ProgressBar.new(); load_bar.show_percentage=false; load_bar.custom_minimum_size=Vector2(452,10)
+	load_bar.add_theme_stylebox_override("background",Kit.box(Color("283b3d"),Color("283b3d"),0,0))
+	load_bar.add_theme_stylebox_override("fill",Kit.box(Kit.AMBER,Kit.AMBER,0,0))
+	box.add_child(load_bar); add_child(c); _progress(1,"Preparing world")
+	return c
 func _boot()->Game:
-	game=Game.new(); game.sfx=sfx; game.set_process(false); add_child(game); move_child(game,0); ui=UI.new(); add_child(ui); game.ui=ui; ui.setup(game,self); return game
+	game=Game.new(); game.sfx=sfx; game.set_process(false); add_child(game); move_child(game,0); ui=UI.new(); add_child(ui); game.ui=ui; ui.setup(game,self); ui.process_mode=Node.PROCESS_MODE_DISABLED; game.loading_step.connect(_progress); return game
 ## These live here because the menu is freed as soon as the world starts loading.
-func host_new(p:String,cfg:Dictionary,ch:Dictionary)->void:
+func host_new(p:String,cfg:Dictionary,ch:Dictionary,public_room:=false)->void:
 	await start_game(p,cfg,ch)
-	if game: open_room(true)
+	if game: open_room(true,public_room)
 func host_save(s:String)->void:
 	await load_game(s)
 	if game: open_room(true)
-func open_room(show_invite:=false)->void:
-	var e=net.host(game); ui.message(tr("The room is open. Friends can join now; press Esc to see the address.") if e=="" else e,"good" if e=="" else "bad")
+var preparing_room:Game
+func open_room(show_invite:=false,public_room:=false)->void:
+	if not game or preparing_room==game: return
+	if not game.gen.pending.is_empty():
+		var owner:=game
+		preparing_room=owner
+		ui.message(tr("Preparing the shared map. You can keep playing."),"radio")
+		while is_instance_valid(owner) and game==owner and not owner.gen.pending.is_empty():
+			await get_tree().process_frame
+		if preparing_room==owner: preparing_room=null
+		if not is_instance_valid(owner) or owner!=game or shutting_down: return
+	var e=net.host(game,Net.PORT,public_room); ui.message(tr("The room is open. Friends can join now; press Esc to see the address.") if e=="" else e,"good" if e=="" else "bad")
 	if ui.wins.has("pause"): ui.wins.pause.refresh()
 	if show_invite and e=="" and not _placed(): ui.invite()
 func join_game(addr:String,ch:Dictionary)->void:
@@ -107,26 +138,37 @@ func join_world(m:Array,generation:int)->void: # the host sent the world
 	if Grid.saved_size(m[2])==0:
 		net.stop(tr("That save could not be read.")); return
 	var who:Array=m[4]; var pend=net.pend; _drop(); var l:=_loading(); await get_tree().process_frame; await get_tree().process_frame
-	if net.epoch!=generation or net.state!="loading": l.queue_free(); return
-	_boot(); game.unpack(m[2],"",net.keep_alive); game.fresh_player(); var p:=game.player
+	if net.epoch!=generation or net.state!="loading": loading=false; l.queue_free(); return
+	_boot(); _progress(10,"Reading world"); await game.unpack(m[2],"",net.keep_alive)
+	if net.epoch!=generation or net.state!="loading": loading=false; l.queue_free(); return
+	game.fresh_player(); var p:=game.player
 	if m[3] is Dictionary: p.load_from(m[3]); p.pname=net.me
 	else: game.make_char(net.my_ch); p.stats.born=game.time; p.x=m[5][0]; p.z=m[5][1]; p.l=0
 	game.net=net; net.G=game; p.dress(); game._begin(); apply_video(); await _settle(); l.queue_free()
 	if net.epoch==generation and net.state=="loading" and game: net.joined(game,who)
 func start_game(p:String,cfg:Dictionary,ch:Dictionary)->void:
 	_drop(); var l:=_loading(); await get_tree().process_frame; await get_tree().process_frame; _boot(); game.preset=p; game.slot=Game.next_slot()
-	game.new_game(cfg,ch); apply_video(); await _settle(); l.queue_free(); ui.message(tr("%s  Map and leads     %s  Crafting · Pin a recipe to mark supplies")%[Keys.name_of("map"),Keys.name_of("craft")],"radio")
+	await game.new_game(cfg,ch); apply_video(); await _settle(); l.queue_free(); ui.message(tr("%s  Map and leads     %s  Crafting · Pin a recipe to mark supplies")%[Keys.name_of("map"),Keys.name_of("craft")],"radio")
 func load_game(s:String)->void:
 	_drop(); var l:=_loading(); await get_tree().process_frame; await get_tree().process_frame; _boot()
-	if not game.load_game(s): l.queue_free(); to_menu(); toast(tr("That save could not be read.")); return
+	_progress(8,"Reading world"); await get_tree().process_frame
+	if not await game.load_game(s): loading=false; l.queue_free(); to_menu(); toast(tr("That save could not be read.")); return
 	apply_video(); await _settle(); l.queue_free()
 func _settle()->void:
+	_progress(95,"Drawing surroundings")
 	for q in 90:
+		_progress(95+mini(4,int(q/10)),"Drawing surroundings")
 		await get_tree().process_frame
 		if game==null or (game.view.chunks.size()>=60 and game.view.pending()==0): break
+	_progress(100,"Ready"); loading=false
+	if ui: ui.process_mode=Node.PROCESS_MODE_INHERIT
+	await get_tree().process_frame
 func _notification(w:int)->void:
 	if w==NOTIFICATION_WM_CLOSE_REQUEST:
 		if shutting_down: return
+		if loading:
+			if game: game._join()
+			get_tree().quit(); return
 		if game and game.player and not game.over and not game.save_game("autosave"):
 			toast(tr("Saving failed.")); return
 		shutdown()

@@ -312,7 +312,7 @@ func mark(data:Dictionary)->void:
 	var o:WObj=data.o
 	G.player.known.supply=Vector2(o.x+.5,o.y+.5)
 	G.player.known.supply_name=data.name+" · %dF"%(o.l+1)
-	G.trails.pin("supply")
+	G.trails.pin("supply",true)
 	G.say(tr("Search area marked · %s")%data.name,"radio")
 
 ## Two plausible projects for the open container. Actions use the same

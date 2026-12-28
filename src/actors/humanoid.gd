@@ -21,8 +21,15 @@ func _init()->void:
 	if Lib.gl: m=m.duplicate(); mi.set_meta("own",true)
 	mi.material_override=m
 var local_player:=false
+var occlusion:ShaderMaterial
 func track_local()->void:
+	if local_player: return
 	local_player=true
+	occlusion=ShaderMaterial.new()
+	occlusion.shader=preload("res://shaders/silhouette.gdshader")
+	occlusion.set_shader_parameter("anim",Lib.anim_tex)
+	occlusion.render_priority=126
+	mi.material_overlay=occlusion
 func _ready()->void:
 	add_child(mi)
 func dress(eq:Dictionary)->void:
@@ -87,6 +94,9 @@ func tick(dt:float)->void:
 	if over!="": _orow=Lib.row(over,overt)
 	if over=="bow_draw": _orow=float(Lib.clip("bow_draw")[0])+roundf(draw_strength*60.)
 	if over_full and ow>0.0: rb=_orow; b=ow
+	if occlusion:
+		occlusion.set_shader_parameter("pose",Vector4(ra,rb,b,_orow))
+		occlusion.set_shader_parameter("upper_weight",0.0 if over_full else ow)
 	Lib.par(mi,"rows",Vector4(ra,rb,b,_orow)); Lib.par(mi,"app",Vector4(0.0 if over_full else ow,blood,0.0,3.0)); Lib.par(mi,"fade",Vector2(fade,0)); mi.visible=fade<.98
 	for k in att:
 		var e:Array=att[k]; var T:Transform3D=Lib.bone(ra,e[1]) if (ow<.5 and b<.5) else Lib.bone(_orow if ow>=.5 else rb,e[1]); e[0].transform=T*e[2]; e[0].visible=fade<.5 and not (k=="hand" and over=="push")

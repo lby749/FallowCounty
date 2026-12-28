@@ -49,7 +49,7 @@ func _ready()->void:
 		if not bank.has(k): bank[k]=[]
 		if not s in bank[k]: bank[k].append(s)
 	for q in 5: var p:=AudioStreamPlayer.new(); p.bus="Sfx"; add_child(p); uip.append(p)
-	for k in ["rain_loop","rain_in_loop","wind_loop","crickets_loop","birds_loop","heart_loop","mus_calm","mus_dread","mus_danger","static_loop"]: var p:=AudioStreamPlayer.new(); p.stream=bank[k][0]; p.volume_db=-80; p.bus="Music" if k.begins_with("mus") else "Amb"; add_child(p); beds[k]=[p,0.0]
+	for k in ["rain_loop","rain_in_loop","wind_loop","crickets_loop","birds_loop","heart_loop","mus_calm","mus_dread","mus_danger","static_loop","engine_loop","engine_hi_loop","asphalt_loop","gravel_loop"]: var p:=AudioStreamPlayer.new(); p.stream=bank[k][0]; p.volume_db=-80; p.bus="Music" if k.begins_with("mus") else ("Sfx" if k in ["engine_loop","engine_hi_loop","asphalt_loop","gravel_loop"] else "Amb"); add_child(p); beds[k]=[p,0.0]
 	apply()
 func attach(root:Node)->void:
 	for p in pool: if is_instance_valid(p): p.queue_free()
@@ -109,9 +109,25 @@ func tick(dt:float)->void:
 	for o in s.all("gen"): if o.st.get("on",false): loop("g%d"%o.id,"gen_loop",o.pos()+Vector3.UP,-2)
 	for o in s.all("fire"): if o.st.get("lit",false) and Vector2(o.x-p.x,o.y-p.z).length()<30: loop("f%d"%o.id,"fire_loop",o.pos(),-8)
 	for o in s.all("cold"): if Vector2(o.x-p.x,o.y-p.z).length()<5 and o.l==p.l and s.powered(o): loop("c%d"%o.id,"fridge_loop",o.pos(),-26)
-	for a in s.alarms: loop("a%d%d"%[a.x,a.z],a.snd,Vector3(a.x,2,a.z),2)
+	for a in s.alarms:
+		var ac=a.get("car")
+		var source:=Vector3(ac.x,G.g.altitude(ac.x,ac.z)+1.,ac.z) if ac else Vector3(a.x,G.g.ground_y(a.x,a.z,int(a.get("l",0)))+1.6,a.z)
+		loop("alarm_car_"+str(ac.id) if ac else "alarm_%s_%d_%d"%[a.snd,a.x,a.z],a.snd,source,-10.)
 	for h in s.heli: loop("heli","heli_loop",Vector3(h.x,26,h.z),12)
-	for c in G.cars.L: if c.eng: loop("e%d"%c.id,"engine_loop",Vector3(c.x,G.g.altitude(c.x,c.z)+1,c.z),-5,.7+absf(c.v)*.055)
+	var car=p.car
+	var speed:=absf(car.v) if car else 0.
+	var rpm:float=car.rev if car and car.eng else 0.
+	var rolling:=smoothstep(.4,12.,speed)
+	beds.engine_loop[0].pitch_scale=.94+rpm*.48
+	beds.engine_hi_loop[0].pitch_scale=.78+rpm*.56
+	bed("engine_loop",(.45-.21*rpm) if car and car.eng else 0.,dt*8.)
+	bed("engine_hi_loop",rpm*.52,dt*6.)
+	for surface in ["asphalt_loop","gravel_loop"]:
+		beds[surface][0].pitch_scale=.72+minf(.74,speed*.029)
+		bed(surface,rolling*(.26 if surface=="asphalt_loop" else .34) if car and car.loose==(surface=="gravel_loop") else 0.,dt*5.)
+	for c in G.cars.L:
+		if c.eng and c!=car: loop("e%d"%c.id,"engine_loop",Vector3(c.x,G.g.altitude(c.x,c.z)+1,c.z),-9.,.93+c.rev*.54)
+		elif c==car and loops.has("e%d"%c.id): loops["e%d"%c.id].stop(); loops["e%d"%c.id].queue_free(); loops.erase("e%d"%c.id)
 	for k in loops.keys(): if G.real-loops[k].get_meta("t")>.4: loops[k].queue_free(); loops.erase(k)
 
 func shutdown()->void:

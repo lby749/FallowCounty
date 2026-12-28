@@ -24,6 +24,7 @@ func _ready()->void:
 	var f:=FileAccess.open_compressed("res://assets/anim/humans.bin",FileAccess.READ,FileAccess.COMPRESSION_ZSTD); humans=f.get_var()
 	_bow_poses()
 	_push_poses()
+	_hop_poses()
 	var rows:PackedFloat32Array=humans.rows; var hgt:int=rows.size()/240
 	# about 4200 rows fit a single texture: 60 texels wide (20 bones x 3)
 	anim_tex=ImageTexture.create_from_image(Image.create_from_data(60,hgt,false,Image.FORMAT_RGBAF,rows.to_byte_array()))
@@ -437,3 +438,28 @@ func _push_poses()->void:
 			var b:Basis=t.basis; var o:Vector3=t.origin
 			data.append_array([b.x.x,b.y.x,b.z.x,o.x,b.x.y,b.y.y,b.z.y,o.y,b.x.z,b.y.z,b.z.z,o.z])
 	humans.rows=data; humans.clips.push=[first,28,false]
+
+# A short knee tuck with a counter-swing at the shoulders.
+func _hop_poses()->void:
+	var data:PackedFloat32Array=humans.rows
+	var first:=data.size()/240
+	var joints:Array=humans.joints
+	for frame in 33:
+		var phase:=frame/32.
+		var tuck:=sin(PI*phase)
+		var pose:=[]
+		for b in 20: pose.append(bone(humans.clips.stand[0],b))
+		for chain in [14,17,7,11]:
+			var leg:bool=chain>=14
+			var weight:=tuck*(1. if chain in [14,11] else .72)
+			for part in 2:
+				var joint:int=chain+part
+				var pivot:Vector3=pose[joint]*joints[joint]
+				var angle:=(-.75 if part==0 else 1.18) if leg else (.24 if part==0 else -.72)
+				var basis:=Basis(Vector3.RIGHT,angle*weight)
+				var rot:=Transform3D(basis,pivot-basis*pivot)
+				for child in range(joint,chain+3): pose[child]=rot*pose[child]
+		for t in pose:
+			var b:Basis=t.basis; var o:Vector3=t.origin
+			data.append_array([b.x.x,b.y.x,b.z.x,o.x,b.x.y,b.y.y,b.z.y,o.y,b.x.z,b.y.z,b.z.z,o.z])
+	humans.rows=data; humans.clips.hop=[first,33,false]

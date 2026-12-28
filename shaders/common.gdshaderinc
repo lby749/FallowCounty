@@ -31,19 +31,6 @@ vec3 grain(vec2 uv,int layer){
 }
 float indoor(vec3 w){ vec3 m=texture(g_indoor,w.xz/g_size).rgb; float l=floor((w.y+.6)/3.); return l<.5?m.r:(l<1.5?m.g:m.b); }
 float bayer(vec2 p){ ivec2 i=ivec2(mod(p,4.)); int m[16]=int[](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); return (float(m[i.y*4+i.x])+.5)/16.; }
-// Cut away only vegetation between the isometric camera and the player.
-bool hides_survivor(vec3 w,vec2 pixel){
-	if(g_cut.w>1.5 || g_player.w>.5) return false;
-	vec3 d=w-g_player.xyz-vec3(0.,.89,0.);
-	float front=dot(d,g_cam);
-	if(front<.24) return false;
-	vec3 planar=d-g_cam*front;
-	vec3 right=normalize(cross(vec3(0.,1.,0.),g_cam));
-	float side=dot(planar,right);
-	float height=dot(planar,cross(g_cam,right));
-	float radius=length(vec2(side/.81,height/1.36));
-	return radius<1. && bayer(pixel)>=smoothstep(.56,1.,radius);
-}
 // Project the occluder down its camera ray. The footprint is fixed to open floor tiles.
 bool over_interior(vec3 w){
 	if(g_cut.x<0. || w.y<=g_cut.y*3.+1.5) return false;

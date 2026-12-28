@@ -46,8 +46,7 @@ static func tree(type:int,variant:int)->ArrayMesh:
 		3:
 			for q in 5: w.tube(Vector3.ZERO,Vector3(R.randf_range(-.4,.4),R.randf_range(.4,.8),R.randf_range(-.4,.4)),.025,.01,Color("5a4a3a"))
 			for q in 9: var a:=R.randf()*TAU; var p:=Vector3(cos(a)*R.randf()*.42,R.randf_range(.3,.72),sin(a)*R.randf()*.42); l.card(p,Vector3(cos(a),0,sin(a))*.95,Vector3(-sin(a)*.25,.9,cos(a)*.25),3,Color(1,1,1,1))
-	var bark:ShaderMaterial=Lib.mat("prop").duplicate(); bark.set_shader_parameter("bark",true)
-	var m:=ArrayMesh.new(); w.add(m,bark); l.add(m,leaf_mat(false)); m.custom_aabb=AABB(Vector3(-3,0,-3),Vector3(6,8,6)); cache[key]=m; return m
+	var m:=ArrayMesh.new(); w.add(m,Lib.mat("prop")); l.add(m,leaf_mat(false)); m.custom_aabb=AABB(Vector3(-3,0,-3),Vector3(6,8,6)); cache[key]=m; return m
 
 static func _branch(w:B,l:B,R:RandomNumberGenerator,p:Vector3,d:Vector3,len:float,r:float,dep:int,type:int,bark:Color)->void:
 	var e:=p+d*len; w.tube(p,e,r,r*.6,bark)

@@ -287,7 +287,12 @@ func location(o:WObj)->String:
 	var title_:String=tr(G.g.blds[index].name) if index>0 else tr(o.title())
 	if index<=0: return title_+" · "+tr("Outdoors")
 	return "%s · %dF"%[title_,o.l+1]
-func pin(key:String)->void:
+func manual_target()->bool:
+	var key:=current()
+	return key!="" and (key=="waypoint" or G.player.known.get("manual_goal","")==key)
+func pin(key:String,manual:=false)->void:
+	if not manual and key!="" and manual_target() and not completed(current()): return
+	G.player.known.manual_goal=key if manual else ""
 	G.player.known.pin=key; version+=1
 	G.sfx.ui("page")
 func current()->String: return str(G.player.known.get("pin",""))

@@ -77,7 +77,8 @@ signal edge_changed(key:int)
 signal obj_added(o:WObj)
 signal obj_removed(o:WObj)
 
-func _init()->void:
+func _init(allocate:=true)->void:
+	if not allocate: return
 	for a in [fl,en,ew,bn,bw,on,ow,solid,stair,roofed]: a.resize(N*LV)
 	terr.resize(N); bld.resize(N); ft.resize(N*LV); room.resize(N*LV)
 
@@ -256,7 +257,9 @@ func put(o:WObj)->void:
 	if objs.has(o.id):
 		if objs[o.id]!=o: push_error("Duplicate world object %d"%o.id)
 		return
-	o.base_height=altitude(o.x+o.size().x*.5,o.y+o.size().y*.5) if o.l==0 else 0.
+	o.base_height=0.
+	if o.l==0 and not ridge.is_empty():
+		var extent:=o.size(); o.base_height=altitude(o.x+extent.x*.5,o.y+extent.y*.5)
 	objs[o.id]=o; var d:=o.d()
 	if d.is_empty(): return
 	for c in o.cells():

@@ -47,9 +47,12 @@ func _aid(tent:WObj,level:int)->void:
 	if G.online(): G.net._chk("o%d"%tent.id)
 func obj(o:WObj)->Array:
 	if o.has("field"): return G.trails.options(o)
+	if o.has("machine"): return [a(tr("Manage production"),near(o,WorldSim.Industry.panel.bind(G,o)))]
 	var L:=[]; var p:=G.player; var d:=o.d(); var s:=o.st
 	if o.st.has("camp"):
 		var level:=int(o.st.relief)
+		L.append(a(tr("Residents %d · Defences %d/8")%[o.st.get("residents",0),o.st.get("fortified",0)],Callable(),false))
+		L.append(a(tr("Leave planks and nails in the tent for construction."),Callable(),false))
 		L.append(a(request_text(o),act(o,"Deliver supplies",2,_aid.bind(o,level),{"clip":"interact","snd":"cloth"}),level<3 and not G.client()))
 	if o.has("bullseye"):
 		L.append(a(tr("Range record"),near(o,func(): G.say(tr("Hits %d   ·   Longest %.1f m   ·   Practice from 3 m away")%[int(p.known.get("hits",0)),float(p.known.get("best_range",0.))],"good"))))
@@ -85,6 +88,10 @@ func obj(o:WObj)->Array:
 		if s.has("catch"): L.append(a(tr("Collect catch"),act(o,"Collecting",3,func(): s.erase("catch"); p.give(Item.make("game")); p.gain("foraging",14))))
 		else: L.append(a(tr("Set and waiting. Traps work best near trees."),Callable(),false))
 	if o.has("coop"):
+		var box:=G.box_of(o)
+		var eggs:=box.count("eggs")
+		L.append(a(tr("Feed hens · %d rations")%int(ceilf(float(s.get("ration",0)))),act(o,"Feeding",2,_feed.bind(o)),_feed_item()!=null,tr("Needs feed, wheat or corn")))
+		L.append(a(tr("Gather eggs ×%d")%eggs,act(o,"Collecting",2,_eggs.bind(o)),eggs>0,tr("Fed hens lay in the morning.")))
 		L.append(a(tr("Hens: %d, health %d%%")%[int(s.get("hens",0)),int(s.get("health",80))],Callable(),false))
 		if p.count("hen")>0: L.append(a(tr("Put hen inside"),act(o,"Settling hen",2,func(): p.remove(p.find(func(i): return i.id=="hen")); s.hens=int(s.get("hens",0))+1,{"xp":["animal",6]}),int(s.get("hens",0))<8))
 		if int(s.get("hens",0))>0: L.append(a(tr("Take a hen"),act(o,"Catching hen",4,func(): s.hens-=1; p.give(Item.make("hen")),{"xp":["animal",4]})))
@@ -104,6 +111,17 @@ func obj(o:WObj)->Array:
 		if o.has("mat"): L.append(a(tr("Dismantle"),act(o,"Dismantling",6,func(): _dismantle(o),{"snd":"hammer","noise":13,"clip":"fix","full":true,"xp":["mechanics" if o.has("power") else "carpentry",6]}),p.tool("hammer")!=null or p.tool("screwdriver")!=null or p.tool("crowbar")!=null,tr("Needs a hammer, screwdriver or crowbar")))
 	elif o.has("farm"): L.append(a(tr("Remove plot"),act(o,"Digging",3,func(): G.g.remove_obj(o))))
 	return L
+func _feed_item()->Item:
+	return G.player.find(func(i): return i.id in ["animalfeed","wheat","corn"] and i.stage()<2)
+func _feed(o:WObj)->void:
+	var item:=_feed_item()
+	if not item: return
+	o.st.ration=float(o.st.get("ration",0))+(4. if item.id=="animalfeed" else 1.)
+	G.player.remove(item,1); G.player.gain("animal",3); G.ui_dirty=true
+func _eggs(o:WObj)->void:
+	var box:=G.box_of(o)
+	for item in box.items.duplicate():
+		if item.id=="eggs": G.player.give(box.take(item)); G.player.gain("animal",1)
 func _burnable()->Item: return G.player.find(func(i): return i.has("fuel"))
 func _fuel(o:WObj)->void:
 	var i:=_burnable()
@@ -331,7 +349,7 @@ func car(c)->Array:
 		L.append(a(tr("%s (locked)")%nm,Callable(),false)); L.append(a(tr("Smash window"),go.call(_smash_car.bind(c))))
 	else:
 		L.append(a(tr("Get in: %s")%nm,go.call(func(): p.car=c; p.crouch=false; G.sfx.at("door_close",c.x,c.z,0,-4)))); L.append(a(tr("Open trunk"),go.call(func(): G.ui.open_box(G.cars.box(c),tr("Trunk")))))
-	L.append(a(tr("Inspect and repair"),go.call(func(): G.ui.open("car",c))))
+	L.append(a(tr("Inspect / Hotwire") if G.cars.needs_key(c) else tr("Inspect and repair"),go.call(func(): G.ui.open("car",c))))
 	L.append(a(tr("Refuel (%.0f / %.0f L)")%[c.fuel,float(c.d().tank)],go.call(func(): p.start(tr("Refuelling"),4,_refuel.bind(c),{"snd":"water_loop","every":4.0,"noise":4})),p.find(func(q): return q.has("gas") and q.gas>0)!=null,tr("Needs a gas can with fuel")))
 	L.append(a(tr("Siphon fuel"),go.call(func(): p.start(tr("Siphoning"),5,_siphon.bind(c),{"noise":3,"xp":["mechanics",4]})),c.fuel>.2 and p.find(func(q): return q.has("gas") and q.gas<9.9)!=null,tr("Needs an empty gas can and fuel in the tank")))
 	if c.d().has("bed"): L.append(a(tr("Sleep inside"),go.call(func(): G.sleep(null)),not c.locked and p.body.fatigue>18))
@@ -362,6 +380,7 @@ func npc(n)->Array:
 	if G.client(): return [a(n.name,Callable(),false),a(tr("Only the host can deal with survivors"),Callable(),false)]
 	var L:=[]; var p:=G.player; var go:=func(f:Callable)->Callable: return func(): p.goto_do(n.x,n.z,n.l,2.2,f)
 	L.append(a("%s — %s, %s"%[n.name,tr(G.people.o[n.occ][1]),tr("trust %d")%int(n.trust)],Callable(),false))
+	L.append(a(tr("Vigilance %d%%")%roundi(G.npcs.vigilance(n)*100),Callable(),false))
 	L.append(a(tr("Talk"),go.call(func(): _talk(n))))
 	if not n.quest.get("traded_tip",false) and G.player.known.trails.size()<G.trails.cases.size():
 		var trust:bool=n.trust>=12 or n.member

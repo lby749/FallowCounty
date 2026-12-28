@@ -15,7 +15,7 @@ void fragment(){
 	vec4 t=texture(atlas,UV); bool ever=COLOR.a<.5;
 	if(t.a<.5) discard;
 	if(ground>.5 && textureLod(g_terrain,v_w.xz/g_size,0.).r*255.>3.5) discard;
-	if(!IN_SHADOW_PASS && ground<.5 && (over_interior(v_w)||hides_survivor(v_w,FRAGCOORD.xy))) discard;
+	if(!IN_SHADOW_PASS && ground<.5 && over_interior(v_w)) discard;
 	if(!ever&&ground<.5&&h21(floor(UV*vec2(512.,64.)/9.)+floor(v_h*97.))>g_season.w) discard;
 	vec3 c=lin(t.rgb)*lin(v_t)*.83; if(!ever){ c*=lin(g_season.rgb*1.62); float l=dot(c,vec3(.33)); c=mix(vec3(l)*vec3(1.02,1.,.86),c,.62); } c*=.84+.34*v_h;
 	c=mix(c,vec3(.09,.108,.042)+c*.6,.34);

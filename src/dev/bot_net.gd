@@ -252,3 +252,50 @@ func t_largejoin()->void:
 	check("exact host split",await until(func(): return p.count("nails")==count0+1 and box.cont.count("nails")==15,12.),[p.count("nails"),box.cont.count("nails")])
 	N.save_me(); check("server acknowledges",await step_("done",20))
 	check("room exits cleanly",await until(func(): return N.state=="off" and app.game==null,10.))
+
+func t_wshost()->void:
+	N=app.net; await start({"world":int(arg("world","0")),"npcs":8,"zpop":0.})
+	var error:=N.host(G,27015,true)
+	check("loopback room",error=="" and N.web_room and N.test_local,error)
+	if error!="": return
+	N.access="00112233445566778899aabbccddeeff"
+	print("HOST LISTENING")
+	check("WebSocket world ready",await until(func(): return mate()!=null and mate().ready,60.))
+	if mate()!=null:
+		check("guest chat",await step_("arrived",15.))
+		check("host RTT live",await until(func(): return N.latency().worst>0,7),N.latency().text)
+		await frames(20); await shot("host_ping")
+		var label:Label=app.ui.field.phase
+		check("countdown uncut",not label.clip_text and label.size.x>=label.get_combined_minimum_size().x-.5,[label.text,label.size.x])
+		G.sim.type="storm"; G.sim.temp=-17.; app.ui.hud_t=0.; await frames(6)
+		check("weather separate",label.get_global_rect().end.x<=app.ui.weather.get_global_rect().position.x and app.ui.weather.get_global_rect().end.x<=app.ui.size.x)
+		await shot("host_cold")
+		go("confirmed"); await get_tree().create_timer(1.4).timeout
+	N.stop()
+func t_wsjoin()->void:
+	N=app.net; await get_tree().create_timer(float(arg("delay","6"))).timeout
+	var link:="ws://127.0.0.1:27017#00112233445566778899aabbccddeeff"
+	var probe:=await N.probe(link)
+	check("live room test",probe.begins_with("房间已连接"),probe)
+	if not probe.begins_with("房间已连接"): return
+	app.join_game(link,{"name":"Bea","fem":true,"head":"casual","skin":Color("d2a988"),"hair":Color("8a3f22"),"occ":"farmer","traits":[]})
+	var ok_:=await until(func(): return N.state=="on",50.)
+	check("guest received world",ok_,N.state)
+	if ok_:
+		go("arrived")
+		check("guest RTT live",await until(func(): return N.latency().worst>0,7),N.latency().text)
+		check("host chat",await step_("confirmed",15.))
+		var actual:int=N.mates[0].ping
+		N.mates[0].ping=360; check("limit inclusive",not N.latency().late)
+		N.mates[0].ping=361; check("warn above limit",N.latency().late)
+		N.mates[0].ping=actual
+	N.stop()
+func t_remoteui()->void:
+	TranslationServer.set_locale("zh"); app.to_menu(); await frames(4); app.menu.multi(); await frames(7)
+	await shot("multi")
+	check("remote guide",await press("网络检测与安装")); await frames(6)
+	await shot("guide")
+	var status:String=app.net.funnel.detect()
+	check("network status",status!="",status)
+	check("link parser",Net.Invite.endpoint("wss://example.test.ts.net:8443#00112233445566778899aabbccddeeff")!="")
+	check("no public exposure",not app.net.funnel.active())

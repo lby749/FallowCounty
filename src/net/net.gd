@@ -3,7 +3,10 @@ class_name Net extends Node
 ## actions, and any change to the shared world (furniture, containers, doors, floors, cars, bodies) is found by comparing
 ## a coarse signature with the last one everybody agreed on, then sent as a whole record. Last writer wins.
 const PORT:=27015; const LAN:=27016; const PROTO:=2; const MAX_MATES:=7
-const CLIPS_DT:=.05
+const CLIPS_DT:=1./30.
+const RTT_LIMIT:=360
+var sequence:=0
+var ping_at:=0
 const Invite=preload("res://src/net/invites.gd")
 var active_port:=PORT
 var epoch:=0
@@ -24,11 +27,29 @@ var test_local:=false
 func _ready()->void:
 	test_local=Array(OS.get_cmdline_user_args()).any(func(k): return k.begins_with("--test="))
 class Mate:
-	var id:=0; var slot:=0; var save_key:=""; var name:=""; var x:=0.0; var z:=0.0; var l:=0; var y:=0.0; var yaw:=0.0; var tx:=0.0; var tz:=0.0; var tyaw:=0.0; var clip:="stand"; var rate:=1.0; var acts:=-1; var crouch:=false; var sleeping:=false; var dead:=false; var car:=-1; var rider:=false; var torch:=false; var hum:Humanoid; var lamp:OmniLight3D; var tag:Label; var look:=[]; var ready:=false; var net; var seen:=0.0; var ping:=0
+	var pose_seq:=-1
+	var last_echo:=-1
+	var rtt_samples:=[]
+	var lift:=0.; var id:=0; var slot:=0; var save_key:=""; var name:=""; var x:=0.0; var z:=0.0; var l:=0; var y:=0.0; var yaw:=0.0; var tx:=0.0; var tz:=0.0; var tyaw:=0.0; var clip:="stand"; var rate:=1.0; var acts:=-1; var crouch:=false; var sleeping:=false; var dead:=false; var car:=-1; var rider:=false; var torch:=false; var hum:Humanoid; var lamp:OmniLight3D; var tag:Label; var look:=[]; var ready:=false; var net; var seen:=0.0; var ping:=0
 	func alive()->bool: return ready and not dead
 	func bitten(a)->void: net.send(id,["bite",a.x,a.z]); hum.act("hit_chest")
 var app; var G:Game=null
-var peer:ENetMultiplayerPeer=null
+var peer:MultiplayerPeer=null
+const Funnel=preload("res://src/net/funnel.gd")
+var funnel:=Funnel.new()
+var web_room:=false
+var access:=""
+var waiting_auth:={}
+func _socket()->WebSocketMultiplayerPeer:
+	var ws:=WebSocketMultiplayerPeer.new()
+	ws.inbound_buffer_size=16777216; ws.outbound_buffer_size=16777216
+	ws.max_queued_packets=512
+	return ws
+func _timeout(id:int,wait:int)->void:
+	if peer is ENetMultiplayerPeer:
+		var remote:ENetPacketPeer=peer.get_peer(id)
+		if remote: remote.set_timeout(32,5000,wait)
+
 var slot:=0                 # 0 = host
 var mates:={}               # slot -> Mate
 var me:=""                  # own name
@@ -46,8 +67,18 @@ func online()->bool: return state=="on"
 func client()->bool: return slot!=0 # -1 while joining
 func count()->int: return 1+mates.size()
 # ---- connection ---------------------------------------------------------------------------------------------------------
-func host(g:Game,port:=PORT)->String:
+func host(g:Game,port:=PORT,public_room:=false)->String:
 	stop()
+	if not g.gen.pending.is_empty(): g.stream_nearby(true)
+	if public_room:
+		var sock:=_socket()
+		if sock.create_server(Funnel.PORT,"127.0.0.1")!=OK: return "本机 27017 端口已占用。"
+		access=Crypto.new().generate_random_bytes(16).hex_encode()
+		var error:=funnel.start(access,test_local)
+		if error!="": sock.close(); access=""; return error
+		web_room=true; active_port=Funnel.PORT; peer=sock; slot=0
+		_signals(); _attach(g); me=g.player.pname; my_ch=sheet(g.player); state="on"; htime=g.time; _baseline()
+		g.paused=false; g.speed=1; return ""
 	var p:=ENetMultiplayerPeer.new()
 	if test_local: p.set_bind_ip("127.0.0.1")
 	var e:=p.create_server(port,MAX_MATES)
@@ -68,6 +99,11 @@ func join(addr:String,ch:Dictionary)->String:
 	if ip.count(":")==1: port=int(ip.get_slice(":",1)); ip=ip.get_slice(":",0)
 	slot=-1; me=str(ch.name).strip_edges().left(24); my_ch=ch.duplicate(true)
 	state="connecting"; since=0.0; active_port=port
+	if address.begins_with("wss://") or address.begins_with("ws://"):
+		web_room=true; access=address.get_slice("#",1)
+		var socket:=_socket()
+		if socket.create_client(address.get_slice("#",0))!=OK: stop(); return tr("That address does not work.")
+		peer=socket; _signals(); return ""
 	if not ip.is_valid_ip_address():
 		lookup=IP.resolve_hostname_queue_item(ip,IP.TYPE_IPV4); lookup_port=port
 		if lookup<0: stop(); return tr("That address does not work.")
@@ -104,6 +140,7 @@ func _detach()->void:
 func _fail(why:String,which:int)->void:
 	if which==epoch and state!="off": stop(why)
 func stop(why:="")->void:
+	funnel.stop(); web_room=false; access=""; waiting_auth.clear(); ping_at=0; sequence=0
 	epoch+=1
 	waiting_claims.clear()
 	var was_joining:bool=state in ["connecting","loading"]
@@ -130,13 +167,16 @@ func stop(why:="")->void:
 			app.menu.addr=last_endpoint; app.menu.join_error=why; app.menu.multi()
 		else: app.toast(why)
 func _exit_tree()->void:
+	funnel.stop()
 	if peer: peer.close()
 	if mapped: _release_mapping(mapped_port)
 	if up and up.is_started(): up.wait_to_finish()
 func _on_peer(id:int)->void:
 	# Rebuilding the county's million-node route graph can span many pings.
-	var remote:=peer.get_peer(id)
-	if remote: remote.set_timeout(32,90000,135000)
+	if peer is ENetMultiplayerPeer:
+		var remote:ENetPacketPeer=peer.get_peer(id)
+		if remote: remote.set_timeout(32,90000,135000)
+	if web_room and not client(): waiting_auth[id]=Time.get_ticks_msec()
 	if client() and id==1:
 		waiting_for_world=true; since=0.0
 		send(1,["hello",PROTO,str(ProjectSettings.get_setting("application/config/version")),me,my_ch])
@@ -144,6 +184,7 @@ func keep_alive()->void:
 	if peer and state=="loading" and peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
 		peer.poll()
 func _off_peer(id:int)->void:
+	waiting_auth.erase(id)
 	if client(): _fail.call_deferred(tr("The host closed the room.") if state=="on" else tr("Could not join the room."),epoch); return
 	left.append(id) # their last packets are still queued behind this signal
 var left:=[]
@@ -157,9 +198,15 @@ func _msg(t:String,k:="good")->void: if G and G.ui: G.ui.message(t,k)
 # ---- packets: one flag byte (compressed: then the plain length), then a plain Variant array ----------------------------------------------
 func send(to:int,m:Array,rel:=true)->void:
 	if peer==null or peer.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED: return
+	if web_room and not rel and m[0] in ["p","zd","nn","car"]:
+		var link:WebSocketPeer=peer.get_peer(to)
+		if link and link.get_current_outbound_buffered_amount()>49152: return
 	var b:=var_to_bytes(m); var o:=PackedByteArray([0]); if b.size()>1200: o.resize(5); o[0]=1; o.encode_u32(1,b.size()); o.append_array(b.compress(FileAccess.COMPRESSION_ZSTD))
 	else: o.append_array(b)
-	peer.transfer_mode=MultiplayerPeer.TRANSFER_MODE_RELIABLE if rel else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE; peer.set_target_peer(to); peer.put_packet(o)
+	if web_room and client() and m[0]=="hello": o=access.to_utf8_buffer()+o
+	peer.transfer_mode=MultiplayerPeer.TRANSFER_MODE_RELIABLE if rel or web_room else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
+	peer.set_target_peer(to)
+	if peer.put_packet(o)!=OK and m[0]=="world": send(to,["no","世界数据包过大，请改用局域网连接。"])
 ## to everyone else: the host reaches every client, a client reaches the host, which relays where needed
 func all(m:Array,rel:=true,but:=-1)->void:
 	if client(): send(1,m,rel); return
@@ -170,6 +217,16 @@ func _poll()->void:
 	peer.poll()
 	while peer and peer.get_available_packet_count()>0:
 		var from:=peer.get_packet_peer(); var b:=peer.get_packet()
+		if web_room and not client() and not _mate_of(from):
+			if b.size()<34 or b.size()>16384 or b.slice(0,32)!=access.to_utf8_buffer():
+				peer.disconnect_peer(from); continue
+			waiting_auth.erase(from); b=b.slice(32)
+			if b[0]==1 and (b.size()<6 or b.decode_u32(1)>65536): peer.disconnect_peer(from); continue
+		if not client() and b=="FC_STATUS_2".to_ascii_buffer():
+			peer.set_target_peer(from)
+			peer.transfer_mode=MultiplayerPeer.TRANSFER_MODE_RELIABLE
+			peer.put_packet(("FC_READY|"+str(ProjectSettings.get_setting("application/config/version"))+"|"+str(count())).to_ascii_buffer())
+			continue
 		if b.size()<2: continue
 		var r:=b.slice(1)
 		if b[0]==1:
@@ -178,6 +235,12 @@ func _poll()->void:
 		if r.size()<4: continue
 		var m=bytes_to_var(r)
 		if not m is Array or m.is_empty() or not m[0] is String: continue
+		if m[0] in ["rtt?","rtt!"]:
+			var mate:Mate=mates.get(0) if client() else _mate_of(from)
+			if not mate or not mate.ready or m.size()!=2 or not m[1] is int: continue
+			if m[0]=="rtt?": send(from,["rtt!",m[1]],false)
+			else: _echo(mate,m[1])
+			continue
 		if client() and state!="on" and not m[0] in ["world","no"]: pend.append([from,m]); continue
 		_take(from,m)
 func _goodbyes()->void:
@@ -245,8 +308,7 @@ func _handle(from:int,m:Array,w:Mate)->void:
 		"no": _fail.call_deferred(str(m[1]),epoch)
 		"world": state="loading"; since=0.0; slot=int(m[1]); me=str(m[6]); my_ch.name=me; app.join_world.call_deferred(m,epoch)
 		"ready":
-			var remote:=peer.get_peer(from)
-			if remote: remote.set_timeout(32,5000,30000)
+			_timeout(from,30000)
 			w.ready=true; _msg(tr("%s joined.")%w.name); all(["who",_who(w)],true,w.slot); send(w.id,["look",0,_look()]); for q in mates.values(): if q!=w: send(w.id,["look",q.slot,q.look])
 		"who": _add(m[1])
 		"bye": var q=mates.get(int(m[1])); if q: mates.erase(q.slot); _free(q); _msg(tr("%s left.")%q.name,"warn")
@@ -255,7 +317,12 @@ func _handle(from:int,m:Array,w:Mate)->void:
 			if q: q.look=m[2]; _dress(q); if not client(): all(["look",q.slot,q.look],true,q.slot)
 		"p":
 			var q=mates.get(int(m[1]) if client() else w.slot)
-			if q: _pose(q,m); if not client(): m[1]=q.slot; all(m,false,q.slot)
+			if q and m.size()>=15:
+				if m.size()>=19:
+					if int(m[18])<=q.pose_seq: return
+					q.pose_seq=int(m[18])
+				_pose(q,m)
+				if not client(): m[1]=q.slot; all(m,false,q.slot)
 		"zd": _zeds_in(m[1])
 		"zx": var a=zmap.get(int(m[1])); if a: G.zeds.L.erase(a); zmap.erase(int(m[1])); zdead[int(m[1])]=G.real
 		"hit":
@@ -322,8 +389,7 @@ func joined(g:Game,who:Array)->void:
 		if int(id)>base and int(id)<base+10000000: g.g.next_obj=maxi(g.g.next_obj,int(id)+1)
 	for e in who: _add(e)
 	htime=g.time; _baseline(); state="on"
-	var host_peer:=peer.get_peer(1)
-	if host_peer: host_peer.set_timeout(32,5000,30000)
+	_timeout(1,30000)
 	send(1,["ready"]); var q:=pend.duplicate(); pend.clear()
 	for e in q: _take(e[0],e[1])
 	send(1,["look",slot,_look()]); look_sig=hash(_look()); g.paused=false; g.speed=1; _msg(tr("You joined %s's room. Enter to chat.")%mates[0].name)
@@ -332,6 +398,10 @@ func _process(dt:float)->void:
 	if lookup>=0: _pending_dns(dt); return
 	if rooms.size()>0 or udp: _lan(dt)
 	if peer==null: return
+	if web_room and not client():
+		for id in waiting_auth.keys():
+			if Time.get_ticks_msec()-waiting_auth[id]>10000: waiting_auth.erase(id); peer.disconnect_peer(id)
+		if not funnel.active(): stop("Funnel 已停止。请检查 Tailscale 的公网权限。"); return
 	_poll(); _goodbyes()
 	if peer==null: return
 	if state=="connecting" or state=="loading":
@@ -342,7 +412,18 @@ func _process(dt:float)->void:
 	if G==null or G.player==null: return
 	snd_left=minf(25.0,snd_left+dt*25.0)
 	for k in clk: clk[k]-=dt
-	if clk.p<=0: clk.p=CLIPS_DT; _pose_out(); _car_out()
+	var now:=Time.get_ticks_msec()
+	if now>=ping_at:
+		ping_at=now+1000
+		for person:Mate in mates.values():
+			if not person.ready or (client() and person.slot!=0): continue
+			person.rtt_samples.append(now)
+			if person.rtt_samples.size()>6: person.rtt_samples.pop_front()
+			send(1 if client() else person.id,["rtt?",now],false)
+	if clk.p<=0:
+		var moving:=G.player.moving>.05 or G.player.car!=null or G.player.jump_time>0. or G.player.swing_t>=0 or G.player.shove>0.
+		var interval:=CLIPS_DT if moving else .066
+		clk.p=clampf(clk.p+interval,.001,interval); _pose_out(); _car_out()
 	if clk.w<=0: clk.w=.2; _scan()
 	if clk.s<=0: clk.s=8.0; save_me()
 	if client():
@@ -373,22 +454,24 @@ func _dress(m:Mate)->void:
 func _pose_out()->void:
 	if mates.is_empty(): return
 	var p:=G.player; var h:=p.hum; var li:Item=p.eq.get("light"); var c:int=p.car.id if p.car else -1
-	all(["p",slot,snappedf(p.x,.001),snappedf(p.z,.001),p.l,snappedf(p.yaw,.01),h.clip,snappedf(h.rate,.01),h.done,h.over,h.over_full,h.over_loop,snappedf(h.over_rate,.01),(1 if p.crouch else 0)|(2 if G.sleeping else 0)|(4 if p.dead else 0)|(8 if li and li.on and li.charge>0 else 0)|(16 if p.rider else 0),c,roundi(h.draw_strength*100.),h.nocked],false)
+	sequence+=1
+	all(["p",slot,snappedf(p.x,.001),snappedf(p.z,.001),p.l,snappedf(p.yaw,.01),h.clip,snappedf(h.rate,.01),h.done,h.over,h.over_full,h.over_loop,snappedf(h.over_rate,.01),(1 if p.crouch else 0)|(2 if G.sleeping else 0)|(4 if p.dead else 0)|(8 if li and li.on and li.charge>0 else 0)|(16 if p.rider else 0),c,roundi(h.draw_strength*100.),h.nocked,snappedf(p.lift,.01),sequence],false)
 	var s:=hash(_look()); if s!=look_sig: look_sig=s; all(["look",slot,_look()])
 func _pose(q:Mate,m:Array)->void:
 	var far:=Vector2(q.x-m[2],q.z-m[3]).length()>6 or q.l!=int(m[4]); q.tx=m[2]; q.tz=m[3]; q.l=int(m[4]); q.tyaw=m[5]; q.clip=m[6]; q.rate=m[7]; var f:=int(m[13]); q.crouch=f&1!=0; q.sleeping=f&2!=0; q.dead=f&4!=0; q.torch=f&8!=0; q.rider=f&16!=0; q.car=int(m[14])
 	if far: q.x=q.tx; q.z=q.tz
+	q.lift=clampf(float(m[17]),0.,.75) if m.size()>=18 and m[17] is float else 0.
 	if m.size()>=17: q.hum.draw_strength=clampf(float(m[15])*.01,0.,1.); q.hum.nocked=bool(m[16])
 	if int(m[8])!=q.acts:
 		if q.acts>=0 and m[9]!="" and Lib.humans.clips.has(m[9]): q.hum.act(m[9],m[12],m[10],m[11]); if m[9]=="pistol_shoot": G.view_fx.muzzle(q)
 		q.acts=int(m[8])
 	elif m[9]=="" and q.hum.over_loop: q.hum.stop_act()
 func _mate_tick(m:Mate,dt:float)->void:
-	var k:=1.0-exp(-dt*14.0); m.x=lerpf(m.x,m.tx,k) if m.tx!=0.0 else m.x; m.z=lerpf(m.z,m.tz,k) if m.tz!=0.0 else m.z; m.yaw=lerp_angle(m.yaw,m.tyaw,k); m.y=G.g.ground_y(m.x,m.z,m.l); var h:=m.hum
+	var k:=1.0-exp(-dt*22.0); m.x=lerpf(m.x,m.tx,k) if m.tx!=0.0 else m.x; m.z=lerpf(m.z,m.tz,k) if m.tz!=0.0 else m.z; m.yaw=lerp_angle(m.yaw,m.tyaw,k); m.y=G.g.ground_y(m.x,m.z,m.l); var h:=m.hum
 	if m.dead and h.clip!="death": h.play("death")
 	elif not m.dead and Lib.humans.clips.has(m.clip): h.play("sit" if m.sleeping else m.clip,m.rate)
 	var p:=G.player; var up:bool=m.l>p.l and G.g.bld[Grid.ci(clampi(int(m.x),0,Grid.W-1),clampi(int(m.z),0,Grid.W-1))]==G.in_bld
-	h.position=Vector3(m.x,m.y,m.z); h.rotation.y=m.yaw; var visible_here:bool=not up and m.l==p.l and G.g.los(p.x,p.z,m.x,m.z,p.l)
+	h.position=Vector3(m.x,m.y+m.lift,m.z); h.rotation.y=m.yaw; var visible_here:bool=not up and m.l==p.l and G.g.los(p.x,p.z,m.x,m.z,p.l)
 	m.lamp.visible=m.torch and visible_here; h.tick(dt); h.visible=m.ready and m.car<0 and visible_here and m.tx!=0.0
 	if m.tag==null: m.tag=Kit.label("",13,Color("9fe0a8")); G.ui._ol(m.tag); m.tag.mouse_filter=Control.MOUSE_FILTER_IGNORE; G.ui.hud.add_child(m.tag)
 	m.tag.text=m.name+(tr(" (asleep)") if m.sleeping else (tr(" (dead)") if m.dead else "")); var s:=G.stage.to_screen(Vector3(m.x,m.y+2.15,m.z)); var sz:Vector2=G.ui.size; var out:=not Rect2(Vector2.ZERO,sz).has_point(s)
@@ -690,3 +773,57 @@ func _wan_done(ok:bool,ip:String,generation:int,port:int)->void:
 	mapped=ok; mapped_port=port; wan=ip if ok else ""
 	up_msg=tr("Router mapping requested for one hour. Direct connection depends on your ISP.") if ok else tr("No public route. Use the virtual LAN invite instead.")
 	if G and G.ui and G.ui.wins.has("invite"): G.ui.wins.invite.refresh()
+
+func probe(input:String)->String:
+	var endpoint:=Invite.endpoint(input)
+	if endpoint=="": return "请先粘贴完整的邀请链接或 FC 邀请码。"
+	var socket:MultiplayerPeer
+	var request:="FC_STATUS_2".to_ascii_buffer()
+	if endpoint.begins_with("ws"):
+		var web:=_socket()
+		if web.create_client(endpoint.get_slice("#",0))!=OK: return "无法打开邀请链接。"
+		request=endpoint.get_slice("#",1).to_ascii_buffer()+request; socket=web
+	else:
+		var udp_test:=ENetMultiplayerPeer.new()
+		var ip:=endpoint; var port:=PORT
+		if ip.count(":")==1: port=int(ip.get_slice(":",1)); ip=ip.get_slice(":",0)
+		if udp_test.create_client(ip,port)!=OK: return "无法打开该地址。"
+		socket=udp_test
+	var began:=Time.get_ticks_msec(); var sent:=false
+	var answer:="没有收到房间应答。请检查房主是否在线、链接是否过期以及双方版本。"
+	while Time.get_ticks_msec()-began<7500:
+		socket.poll()
+		if socket.get_connection_status()==MultiplayerPeer.CONNECTION_DISCONNECTED: break
+		if not sent and socket.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+			socket.set_target_peer(1); socket.transfer_mode=MultiplayerPeer.TRANSFER_MODE_RELIABLE
+			if socket.put_packet(request)!=OK: break
+			sent=true
+		if socket.get_available_packet_count()>0:
+			var text:=socket.get_packet().get_string_from_ascii()
+			if text.begins_with("FC_READY|"):
+				var version:=text.get_slice("|",1)
+				answer="房间已连接 · v%s · %d/8 人 · 握手 %d ms"%[version,int(text.get_slice("|",2)),Time.get_ticks_msec()-began]
+				if version!=str(ProjectSettings.get_setting("application/config/version")): answer+=" · 请统一版本"
+			break
+		await get_tree().process_frame
+	socket.close()
+	return answer
+
+func _echo(q:Mate,stamp:int)->void:
+	if stamp not in q.rtt_samples or stamp<=q.last_echo: return
+	q.rtt_samples.erase(stamp); q.last_echo=stamp
+	q.ping=maxi(1,Time.get_ticks_msec()-stamp)
+func latency()->Dictionary:
+	var now:=Time.get_ticks_msec(); var worst:=0; var details:=PackedStringArray()
+	var stale:=false
+	for person:Mate in mates.values():
+		if not person.ready or (client() and person.slot!=0): continue
+		var late:=person.last_echo>=0 and now-person.last_echo>4000
+		if person.last_echo<0 and person.rtt_samples.size()>=4: late=true
+		stale=stale or late
+		var label:="超时" if late else ("%d ms"%person.ping if person.last_echo>=0 else "检测中")
+		details.append(person.name+"   "+label)
+		if not late: worst=maxi(worst,person.ping)
+	var transport:="Funnel" if web_room else "UDP"
+	var text:="等待来客" if details.is_empty() else ("超时" if stale else ("%d ms"%worst if worst>0 else "检测中"))
+	return {"text":transport+" · "+text,"worst":worst,"late":stale or worst>RTT_LIMIT,"tip":"往返延迟 · 目标 ≤ 360 ms\n"+"\n".join(details)}

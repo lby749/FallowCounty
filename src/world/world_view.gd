@@ -120,7 +120,7 @@ func _door_visibility(k:int)->void:
 
 
 func setup(gr:Grid,trees:Array,sg:Array)->void:
-	g=gr; signs=sg; g.edge_changed.connect(_edge_changed); g.obj_added.connect(func(o): if chunks.has(Grid.ck(o.x>>4,o.y>>4)): _obj(o,chunks[Grid.ck(o.x>>4,o.y>>4)])); g.obj_removed.connect(func(o): _drop(o.id))
+	g=gr; signs=sg; g.edge_changed.connect(_edge_changed); g.obj_added.connect(func(o): if chunks.has(Grid.ck(o.x>>4,o.y>>4)) and chunks[Grid.ck(o.x>>4,o.y>>4)].has_meta("detail"): _obj(o,chunks[Grid.ck(o.x>>4,o.y>>4)])); g.obj_removed.connect(func(o): _drop(o.id))
 	section.resize(Grid.N*SECTION_CHANNELS)
 	section_texture=ImageTexture.create_from_image(Image.create_from_data(Grid.W,Grid.H,false,Image.FORMAT_RGBA8,section))
 	RenderingServer.global_shader_parameter_set("g_section",section_texture)
@@ -153,12 +153,19 @@ func update(p:Vector3,bld:int,lv:int,budget:=2)->void:
 		g.dirty.erase(k)
 		if chunks.has(k): _mesh_job(k)
 	var cx:=int(p.x)>>4; var cy:=int(p.z)>>4
+	radius=9 if perspective else R
+	var extra:=7
 	for rad in radius+1:
-		if budget<=0: break
+		if budget<=0 and rad<=R: break
 		for y in range(cy-rad,cy+rad+1): for x in range(cx-rad,cx+rad+1):
 			if maxi(absi(x-cx),absi(y-cy))!=rad or x<0 or y<0 or x>=Grid.W/16 or y>=Grid.H/16: continue
 			var k:=Grid.ck(x,y)
-			if not chunks.has(k) and budget>0: _load(x,y,k); budget-=1
+			if rad<=R and budget>0:
+				if not chunks.has(k): _load(x,y,k); budget-=1
+				elif not chunks[k].has_meta("detail"): _details(x,y,k,chunks[k]); budget-=1
+			elif rad>R and not chunks.has(k):
+				if extra<=0: break
+				_load(x,y,k,true); extra-=1
 	for k in chunks.keys():
 		var x:int=k%128; var y:int=k/128
 		if maxi(absi(x-cx),absi(y-cy))>radius+1: _unload(k)
@@ -181,7 +188,7 @@ func _mesh_job(k:int)->void:
 	var out:=[[]]; var x:int=k%128; var y:int=k/128; var gr:=snapshot
 	jobs[k]={"out":out,"id":WorkerThreadPool.add_task(func(): out[0]=ChunkMesh.new().build(gr,x,y))}
 
-func _load(x:int,y:int,k:int)->void:
+func _load(x:int,y:int,k:int,far_only:=false)->void:
 	var n:=Node3D.new(); n.name="c%d"%k; add_child(n); chunks[k]=n; _mesh_job(k)
 	var t:=MeshInstance3D.new()
 	if not g.ridge.is_empty() and Rect2i(g.ridge_at,Vector2i(Grid.RWIDTH,Grid.RDEPTH)).intersects(Rect2i(x*16,y*16,16,16)):
@@ -198,6 +205,9 @@ func _load(x:int,y:int,k:int)->void:
 		if not by.has(key): by[key]=[]
 		by[key].append(Transform3D(Basis(Vector3.UP,tr[4]).scaled(Vector3.ONE*tr[3]),Vector3(tr[1],g.altitude(tr[1],tr[2]),tr[2])))
 	for key in by: _multi(n,Plants.tree(key/10,key%10),by[key],[],true)
+	if not far_only: _details(x,y,k,n)
+func _details(x:int,y:int,k:int,n:Node3D)->void:
+	n.set_meta("detail",true)
 	# ground cover: more of it appears as the overgrowth value rises
 	var R2:=RandomNumberGenerator.new(); R2.seed=k*31+7; var gr:=[[],[],[],[]]; var gc:=[[],[],[],[]]
 	for q in 520:
@@ -275,6 +285,7 @@ func _multi(n:Node3D,mesh:Mesh,xf:Array,cu:Array,shadow:bool)->void:
 
 func _unload(k:int)->void:
 	var n:Node3D=chunks[k]; chunks.erase(k)
+	if not n.has_meta("detail"): n.queue_free(); return
 	for sign in shop_nodes.keys():
 		if sign.get_parent()==n: shop_nodes.erase(sign)
 	for id in nodes.keys(): if nodes[id].get_parent()==n: nodes.erase(id)

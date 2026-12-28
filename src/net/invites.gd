@@ -26,6 +26,15 @@ static func decode(input:String)->String:
 	return "%d.%d.%d.%d:%d"%[(x>>24)&255,(x>>16)&255,(x>>8)&255,x&255,port]
 static func endpoint(input:String)->String:
 	var t:=input.strip_edges()
+	if t.begins_with("wss://") or t.begins_with("ws://127.0.0.1:27017#"):
+		var secret:=t.get_slice("#",1)
+		if t.count("#")!=1 or secret.length()!=32 or not secret.is_valid_hex_number(false): return ""
+		var host:=t.get_slice("#",0)
+		if host=="ws://127.0.0.1:27017": return t
+		if not host.ends_with(".ts.net:8443"): return ""
+		for c in host.trim_prefix("wss://").trim_suffix(":8443"):
+			if not c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-": return ""
+		return t
 	if t.to_upper().begins_with("FC-") or (t.length()==14 and t.to_upper().begins_with("FC") and not "." in t): return decode(t)
 	if t.is_empty() or t.length()>253 or "/" in t or " " in t or "\n" in t or "\t" in t: return ""
 	if t.count(":")>1: return t if t.is_valid_ip_address() else ""

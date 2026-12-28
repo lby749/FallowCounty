@@ -7,6 +7,7 @@ var motion:Label
 var values:={}
 var menu_buttons:={}
 var clock_panel:PanelContainer
+var latency:Label
 var date:Label
 var phase:Label
 var broadcast:Button
@@ -16,14 +17,13 @@ var goal_time:=-1.
 var goal_sig:=""
 var track_title:Label
 var track_tip:Label
-var track_icon:TextureRect
 var track_arrow:Control
 var track_dir:=Vector2.ZERO
 var nav:=VBoxContainer.new()
 var modes:=[]
 var mode_idle:=Kit.box(Color("233237"),Kit.LINE,3)
-var active_style:=Kit.box(Color("584331f2"),Kit.AMBER,6)
-var idle_style:=Kit.box(Color("0f1d20e9"),Color("465652bf"),6)
+var active_style:=Kit.box(Color("584331f2"),Kit.AMBER,2)
+var idle_style:=Kit.box(Color("0f1d20e9"),Color("465652bf"),2)
 func mount(u)->void:
 	ui=u; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter=MOUSE_FILTER_IGNORE
 	vitals=Kit.surface(Color("0f1d20d8"),6)
@@ -52,6 +52,14 @@ func mount(u)->void:
 		nav.add_child(b)
 	_clock()
 	_tracker()
+	for c in [vitals,nav]: compact(c,Vector2.ZERO)
+	for c in [clock_panel,tracker,goal,broadcast]: compact(c,Vector2.RIGHT)
+func compact(c:Control,pivot:Vector2)->void:
+	c.scale=Vector2(.86,.86)
+	c.pivot_offset=c.size*pivot
+	c.resized.connect(_anchor.bind(c,pivot))
+func _anchor(c:Control,pivot:Vector2)->void:
+	c.pivot_offset=c.size*pivot
 func _gauge(id:String,glyph:String,label:String,col:Color,length:int,compact:=false)->Control:
 	var bar:=Kit.bar(100,100,col,length) as ProgressBar
 	bar.custom_minimum_size.y=4 if compact else 5; bar.size_flags_horizontal=SIZE_EXPAND_FILL
@@ -66,41 +74,45 @@ func _gauge(id:String,glyph:String,label:String,col:Color,length:int,compact:=fa
 	values[id]=[bar,amount,col,label,row]
 	return row
 func _clock()->void:
-	clock_panel=Kit.surface(Color("101d20d8"),6)
+	clock_panel=Kit.surface(Color("101d20d8"),4)
+	clock_panel.custom_minimum_size.x=174
 	clock_panel.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT); clock_panel.grow_horizontal=GROW_DIRECTION_BEGIN
 	clock_panel.offset_right=-10; clock_panel.offset_top=10
-	ui.clock=Kit.heavy("",16)
+	ui.clock=Kit.heavy("",14)
 	date=Kit.label("",13,Kit.WARN)
 	ui.weather=Kit.label("",13,Kit.DIM)
-	var top:=Kit.hbox([Kit.icon("time",18,Kit.WARN),ui.clock,Kit.spacer(),date],8)
+	var top:=Kit.hbox([Kit.icon("time",14,Kit.WARN),ui.clock,Kit.spacer(),date],8)
 	for e in [["II",0,"Pause"],["1×",1,"Normal speed"],["3×",3,"Fast (3x)"],["10×",10,"Very fast (10x)"]]:
 		var b:=Kit.button(e[0],ui.set_speed.bind(e[1]),tr(e[2]))
-		b.custom_minimum_size=Vector2(37,22); b.add_theme_font_size_override("font_size",13)
+		b.custom_minimum_size=Vector2(34,22); b.add_theme_font_size_override("font_size",13)
 		b.size_flags_horizontal=SIZE_EXPAND_FILL; ui.spd.add_child(b); modes.append(b)
 	phase=Kit.heavy("",13,Kit.GOOD)
-	clock_panel.add_child(Kit.vbox([top,ui.weather,phase,ui.spd],1)); add_child(clock_panel)
+	phase.clip_text=false; phase.size_flags_horizontal=SIZE_EXPAND_FILL
+	ui.weather.add_theme_font_size_override("font_size",12)
+	latency=Kit.label("",12,Kit.GOOD); latency.mouse_filter=MOUSE_FILTER_STOP; latency.visible=false
+	clock_panel.add_child(Kit.vbox([top,Kit.hbox([phase,ui.weather],9),ui.spd,latency],1)); add_child(clock_panel)
 
 func _tracker()->void:
 	tracker=Kit.button("",ui.toggle.bind("map"))
 	tracker.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	tracker.grow_horizontal=GROW_DIRECTION_BEGIN; tracker.offset_top=130; tracker.offset_right=-10
-	tracker.custom_minimum_size=Vector2(220,52); tracker.add_theme_stylebox_override("normal",idle_style)
-	track_icon=Kit.icon("signal",16,Kit.WARN)
+	tracker.grow_horizontal=GROW_DIRECTION_BEGIN; tracker.offset_top=80; tracker.offset_right=-10
+	tracker.custom_minimum_size=Vector2(174,30); tracker.add_theme_stylebox_override("normal",idle_style)
 	track_title=Kit.heavy("",13); track_tip=Kit.label("",12,Kit.DIM)
-	var text:=Kit.vbox([track_title,track_tip],2)
+	var text:=Kit.hbox([track_title,track_tip],3)
+	track_title.size_flags_horizontal=SIZE_EXPAND_FILL; track_tip.custom_minimum_size.x=48; track_tip.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	for l in [track_title,track_tip]:
 		l.clip_text=true; l.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS; l.mouse_filter=MOUSE_FILTER_IGNORE
 	text.mouse_filter=MOUSE_FILTER_IGNORE; text.size_flags_horizontal=SIZE_EXPAND_FILL
-	track_arrow=Control.new(); track_arrow.custom_minimum_size=Vector2(24,28); track_arrow.mouse_filter=MOUSE_FILTER_IGNORE
+	track_arrow=Control.new(); track_arrow.custom_minimum_size=Vector2(23,22); track_arrow.mouse_filter=MOUSE_FILTER_IGNORE
 	track_arrow.draw.connect(_arrow)
-	var row:=Kit.hbox([track_icon,text,track_arrow],9); row.mouse_filter=MOUSE_FILTER_IGNORE
+	var row:=Kit.hbox([text,track_arrow],4); row.mouse_filter=MOUSE_FILTER_IGNORE
 	tracker.add_child(row); row.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	row.offset_left=12; row.offset_right=-12; row.offset_top=4; row.offset_bottom=-4
+	row.offset_left=6; row.offset_right=-5; row.offset_top=2; row.offset_bottom=-2
 	add_child(tracker); tracker.visible=false
 	goal=Kit.button("",func(): ui.bench.show(ui.G.workshop.goal()))
 	goal.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	goal.grow_horizontal=GROW_DIRECTION_BEGIN; goal.offset_top=188; goal.offset_right=-10
-	goal.custom_minimum_size=Vector2(220,48); goal.add_theme_stylebox_override("normal",idle_style)
+	goal.grow_horizontal=GROW_DIRECTION_BEGIN; goal.offset_top=110; goal.offset_right=-10
+	goal.custom_minimum_size=Vector2(174,30); goal.add_theme_stylebox_override("normal",idle_style)
 	goal.add_theme_font_size_override("font_size",13); goal.clip_text=true
 	goal.add_theme_color_override("font_color",Kit.CYAN)
 	add_child(goal); goal.visible=false
@@ -109,7 +121,7 @@ func _tracker()->void:
 		if ui.chart: ui.chart.news())
 	broadcast.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	broadcast.grow_horizontal=GROW_DIRECTION_BEGIN; broadcast.offset_right=-10
-	broadcast.custom_minimum_size=Vector2(220,48); broadcast.clip_text=true
+	broadcast.custom_minimum_size=Vector2(174,30); broadcast.clip_text=true
 	broadcast.add_theme_stylebox_override("normal",idle_style); broadcast.add_theme_font_size_override("font_size",13)
 	add_child(broadcast); broadcast.visible=false
 func _arrow()->void:
@@ -121,13 +133,67 @@ func _arrow()->void:
 func track(name_:String,detail:String,to:Vector2,tooltip:String)->void:
 	tracker.visible=name_!="" and not ui.wins.has("map") and not ui.G.build and not ui.G.over
 	if not tracker.visible: return
-	track_title.text=name_; track_tip.text=detail; tracker.tooltip_text=tooltip
+	track_title.text=name_; tracker.tooltip_text=name_+" · "+detail+"\n"+tooltip
 	var p:Player=ui.G.player
-	var origin:=Vector3(p.x,p.y,p.z)
-	var end:=Vector3(to.x,p.y,to.y)
-	var d:Vector2=ui.G.stage.to_screen(end)-ui.G.stage.to_screen(origin)
-	track_dir=d.normalized() if origin.distance_to(end)>2 else Vector2.ZERO
+	var meters:=Vector2(p.x,p.z).distance_to(ui.G.trails.target(ui.G.trails.current()))
+	track_tip.text="%.1f km"%(meters/1000.) if meters>=1000 else "%d m"%roundi(meters)
+	guide_target=to
+	queue_redraw()
+
+var guide_target:=Vector2.INF
+var guide_point:=Vector2.INF
+var guide_edge:=false
+func _process(_dt:float)->void:
+	if guide_target.is_finite(): queue_redraw()
+func _draw()->void:
+	guide_point=Vector2.INF
+	if not guide_target.is_finite() or not is_instance_valid(ui) or not ui.G or not ui.G.player: return
+	if not tracker.visible or ui.wins.has("map") or ui.wins.has("pause") or ui.G.sleeping or ui.G.over or ui.G.build: return
+	var game:Game=ui.G; var p:=game.player; var stage:=game.stage
+	var here:=Vector2(p.x,p.z)
+	var delta:=guide_target-here; var distance:=delta.length()
+	var dest:=game.trails.target(game.trails.current())
+	if not dest.is_finite() or distance<1.6: return
+	if not game.trails.manual_target(): return
+	var target3:=Vector3(guide_target.x,game.g.altitude(guide_target.x,guide_target.y)+1.25,guide_target.y)
+	var key:=game.trails.current()
+	if game.trails.cases.has(key): target3=game.trails.cases[key].pos()+Vector3.UP*1.15
+	var screen:=stage.to_screen(target3)
+	var behind:=stage.immersive!=0 and stage.cam.is_position_behind(target3)
+	var center:=size*.5
+	var direction:=screen-center
+	if stage.immersive:
+		var side:=stage.cam.basis.x
+		var heading:=Vector2(side.x,side.z).normalized()
+		var bearing:=Vector2(delta.dot(heading),delta.dot(Vector2(-heading.y,heading.x)))
+		track_dir=bearing.normalized()
+		if behind or not screen.is_finite(): direction=bearing
+	else:
+		track_dir=(stage.to_screen(Vector3(guide_target.x,p.y,guide_target.y))-stage.to_screen(Vector3(p.x,p.y,p.z))).normalized()
 	track_arrow.queue_redraw()
+	var bounds:=Rect2(Vector2(85,110),size-Vector2(175,232))
+	guide_edge=behind or not screen.is_finite() or not bounds.has_point(screen) or (stage.immersive and distance>55.)
+	if guide_edge:
+		if direction.length_squared()<.001: direction=Vector2.UP
+		var reach:=bounds.size*.5
+		guide_point=bounds.get_center()+direction*minf(reach.x/maxf(.001,absf(direction.x)),reach.y/maxf(.001,absf(direction.y)))
+		if guide_point.x>size.x-237 and guide_point.y<284: guide_point.x=size.x-243
+		if guide_point.x<200 and guide_point.y<134: guide_point.x=211
+	else: guide_point=screen
+	var tint:=Kit.AMBER
+	var point:=guide_point.round()
+	var dir:=direction.normalized() if guide_edge else Vector2.DOWN
+	var perp:=Vector2(-dir.y,dir.x)
+	var bg:=Color("102025ed")
+	draw_circle(point,14,bg)
+	draw_arc(point,13.,0.,TAU,36,tint,1.5,true)
+	draw_colored_polygon([point+dir*9.,point-dir*6.+perp*6.,point-dir*3.,point-dir*6.-perp*6.],tint)
+	var text:="%d m"%roundi(distance)
+	var font:=Kit.theme.default_font
+	var w:=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+	var label:=point+Vector2(-w*.5,31 if guide_edge and point.y<center.y else -23)
+	draw_rect(Rect2(label-Vector2(5,14),Vector2(w+10,20)),bg)
+	draw_string(font,label,text,HORIZONTAL_ALIGNMENT_LEFT,-1,13,tint)
 func update_field(g:Game)->void:
 	var p:=g.player
 	title.text=p.pname
@@ -142,8 +208,8 @@ func update_field(g:Game)->void:
 		if plan.short>0:
 			for row in plan.needs:
 				if row.left>0: desc=tr("Still need %s ×%d")%[str(row.label).left(17),int(row.left)]; break
-		goal.text=Keys.name_of("craft")+"    "+tr(recipe[1])+"\n"+desc
-		goal.tooltip_text=tr("Carried materials only. Open crafting for nearby supplies.")
+		goal.text=Keys.name_of("craft")+" · "+tr(recipe[1])
+		goal.tooltip_text=desc+"\n"+tr("Carried materials only. Open crafting for nearby supplies.")
 		goal.add_theme_color_override("font_color",Kit.GOOD if plan.why=="" else Kit.CYAN)
 	visible=not ui.wins.has("map") and not ui.wins.has("pause")
 	motion.text=tr("In vehicle" if p.car else ("Sneaking" if p.crouch else ("Aiming" if p.aim else ("Sprinting" if p.moving>Player.JOG else ("Running" if p.moving>Player.STROLL else ("Indoors" if g.indoors else "Outdoors"))))))
@@ -164,7 +230,7 @@ func update_field(g:Game)->void:
 		q[0].value=val; q[1].text=str(roundi(val))
 		q[1].add_theme_color_override("font_color",Kit.BAD if val<24 else (Kit.WARN if val<42 else q[2]))
 		q[4].tooltip_text="%s   %.0f / 100"%[tr(q[3]),val]
-	nav.position.y=vitals.position.y+vitals.size.y+6
+	nav.position.y=vitals.position.y+vitals.size.y*vitals.scale.y+5
 	nav.visible=not ui.wins.has("inv") and not ui.wins.has("map") and not ui.aiming
 	for key in menu_buttons:
 		var a:Array=menu_buttons[key]; var btn:Button=a[0]; var binding:=Keys.name_of(key) if key!="pause" else Keys.name_of("cancel")
@@ -177,11 +243,10 @@ func update_field(g:Game)->void:
 	broadcast.visible=fm.last_report>=0 and ui.wins.is_empty() and not g.over and not g.build and not ui.aiming and not ui.dbg
 	if broadcast.visible:
 		var index:=fm.last_report
-		broadcast.offset_top=242 if goal.visible else 188; broadcast.offset_bottom=broadcast.offset_top+48
-		broadcast.text="FM 91.4   ·   "+fm.headline(index)+"\n"+fm.location(index)+"   /   "+fm.stamp(index)
-		broadcast.tooltip_text=fm.report(index)
+		broadcast.text="FM 91.4 · "+fm.headline(index)
+		broadcast.tooltip_text=fm.location(index)+" · "+fm.stamp(index)+"\n"+fm.report(index)
 		broadcast.add_theme_color_override("font_color",Kit.CYAN if index<4 else (Kit.WARN if index<7 else Kit.BAD))
-	phase.text=g.gen.label() if fm.safe() and fm.last_report in [0,1,2,3,4,5] else g.outbreak.caption(); phase.add_theme_color_override("font_color",Kit.GOOD if g.outbreak.safe() else (Kit.BAD if g.outbreak.layer>=3 else Kit.WARN))
+	phase.text=tr("Prep · %d h left")%ceili((fm.preparation*1440.-g.time)/60.) if fm.safe() else g.outbreak.caption(); phase.add_theme_color_override("font_color",Kit.GOOD if g.outbreak.safe() else (Kit.BAD if g.outbreak.layer>=3 else Kit.WARN))
 	phase.tooltip_text=g.outbreak.caption()+" · "+tr(g.outbreak.HEADLINES[g.outbreak.layer]); phase.mouse_filter=MOUSE_FILTER_STOP
 	date.text=tr("Survival day %d")%(1+floori((g.time-float(p.stats.born))/1440.0))
 	for n in modes.size():
@@ -190,3 +255,14 @@ func update_field(g:Game)->void:
 		modes[n].add_theme_color_override("font_color",Kit.WARN if active else Kit.DIM)
 		modes[n].disabled=g.online()
 	ui.spd.visible=not g.online()
+	latency.visible=g.online()
+	if latency.visible:
+		var report:=g.net.latency()
+		latency.text=report.text; latency.tooltip_text=report.tip
+		latency.add_theme_color_override("font_color",Kit.BAD if report.late else (Kit.WARN if report.worst>240 else Kit.GOOD))
+	if absf(clock_panel.size.x-clock_panel.get_combined_minimum_size().x)>.5: clock_panel.reset_size()
+	var y:=clock_panel.position.y+ceilf(clock_panel.size.y*clock_panel.scale.y)+4.
+	for panel in [tracker,goal,broadcast]:
+		if not panel.visible: continue
+		panel.position.y=y
+		y+=ceilf(panel.size.y*panel.scale.y)+3.
