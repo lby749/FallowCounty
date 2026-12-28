@@ -1,0 +1,9 @@
+class_name Story extends RefCounted
+## Found writing. Notes are assembled so that they refer to real places in this world.
+const N:=["If you read this, we went to %s. Water is in the blue jugs. Don't open the back door.","Day 6. They follow noise, not lights. Day 7. They follow lights too, a little.","Mark, your sister is at %s. I couldn't wait. I'm sorry.","Shopping: batteries, candles, dog food. Get cash before the bank closes.","Do NOT run the generator at night. The whole street came last time.","The deputy said the trucks are coming back Thursday. That was two Thursdays ago.","Boil it. Boil it twice. Tommy didn't.","We buried Dad behind %s. If someone still tends that place, please leave the marker.","Rosie's is closed until further notice. Please stop banging on the glass.","To whoever took my rifle: there were only four rounds. I hope they counted.","The siren went for eleven hours. Then the power dipped and it stopped, and we could hear how many there were.","Antibiotics are in the pharmacy back room. The lock is new. Bring a crowbar.","I can see smoke past %s every evening around six. Somebody is alive out there.","Planted potatoes along the south fence. If I'm gone by harvest they're yours.","Rule one: nobody goes out alone. Rule two: nobody goes out for %s, not even her.","The pumps will keep running as long as the substation does. After that, use the river and a pot.","She was bitten on the hand on Monday. Wednesday she knew my name. Thursday she didn't."]
+static func note(r:RandomNumberGenerator)->String:
+	var p:Array=["Valley Foods","the school","the chapel","Dell Pharmacy","the fire station","the farm on the south road","the cabin by the lake","Maple Court"]
+	return str(r.randi()%N.size())+"|"+p[r.randi()%p.size()]
+static func render(t:String)->String:
+	if not "|" in t: return t
+	var s:String=TranslationServer.translate(N[int(t.get_slice("|",0))]); return s%TranslationServer.translate(t.get_slice("|",1)) if "%s" in s else s

@@ -2017,3 +2017,13 @@ The food is still sealed. A wrench mark points to the pump crew’s jammed crate
 Six names again, signed in grease. The crew took the family inland. Bring the seals to the waterworks.=>又是那六个名字，这回用油脂签在箱底。维修队带着他们撤进了内陆，送密封件去水厂吧。
 %d trait points=>可分配 %d 点
 Job and starting points=>职业与初始特质点
+Automatic updates=>自动更新（每天最多一次，退出时安装）
+Prefer mirror=>优先镜像，失败时直连
+Check for updates=>检查更新
+Checking updates=>正在检查更新
+Update unavailable=>暂时无法检查，点击重试
+Up to date=>已是最新版
+Downloading update=>后台下载中
+Install on exit=>退出后安装
+Update failed=>更新失败，点击重试
+Manual installation=>手动安装
