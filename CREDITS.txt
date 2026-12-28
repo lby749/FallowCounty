@@ -17,7 +17,7 @@ ambientCG (https://ambientcg.com) - CC0 1.0 - 26 surface materials (full list in
 SOUND - all CC0 1.0, from OpenGameArt.org
 100 CC0 SFX, 100 CC0 SFX #2, 100 CC0 metal and wood SFX, 75 CC0 breaking / falling / hit SFX, 25 CC0 bang / firework SFX, 80 CC0 RPG SFX, 30 CC0 SFX loops, 40 CC0 water / splash / slime SFX, Zombies Sound Pack, Rain (loopable), Rain on window loop, Helicopter sounds, Storm siren, Crickets ambient noise, Racing car engine sound loops, Wind, Fire crackling, Walking on snow sound.
 Page addresses are https://opengameart.org/content/<name>. "Rain on window loop" is offered under several licences; the CC0 option is used.
-Grass footsteps, eating, birdsong, heartbeat, car horn, radio beep and all music were synthesised for this game (tools/bake_sfx.py).
+Grass footsteps, eating, birdsong, heartbeat, car horn, radio beep and all music were synthesised for this game (tools/bake_sfx.py and tools/score.py).
 
 FONT
 Noto Sans SC - SIL Open Font License 1.1 - licence text in assets/fonts/OFL-NotoSansSC.txt

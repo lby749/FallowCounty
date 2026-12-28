@@ -11,9 +11,18 @@ static func init()->void:
 		var code:=int(cf.get_value("keys",a,DEF[a]))
 		if cf.get_value("opt","bindings_version",0)<52 and ((a=="build" and code==KEY_B) or (a=="inv" and code==KEY_TAB) or (a=="crouch" and code==KEY_C)): code=DEF[a]
 		bind(a,code)
+	_refresh_arrows()
 	cf.set_value("opt","bindings_version",52)
 static func bind(a:String,k:int)->void:
 	cur[a]=k; InputMap.action_erase_events(a); var e:=InputEventKey.new(); e.physical_keycode=k as Key; InputMap.action_add_event(a,e)
+	if cur.size()==DEF.size(): _refresh_arrows()
+static func _refresh_arrows()->void:
+	var arrows:={"left":KEY_LEFT,"right":KEY_RIGHT,"up":KEY_UP,"down":KEY_DOWN}
+	for action in arrows:
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey and event.physical_keycode==arrows[action] and cur[action]!=arrows[action]: InputMap.action_erase_event(action,event)
+		if arrows[action] in cur.values(): continue
+		var extra:=InputEventKey.new(); extra.physical_keycode=arrows[action]; InputMap.action_add_event(action,extra)
 static func name_of(a:String)->String: return OS.get_keycode_string(cur.get(a,KEY_ESCAPE if a=="pause" else 0))
 static func save()->void:
 	for a in cur: cf.set_value("keys",a,cur[a])

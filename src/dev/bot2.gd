@@ -592,7 +592,7 @@ func _walkout(seed_:int,alive:=false)->void:
 func t_profile()->void:
 	var outside:=not OS.get_user_data_dir().replace("\\","/").ends_with("/FallowCounty")
 	check("test profile separated from personal saves",outside)
-	check("current build",ProjectSettings.get_setting("application/config/version")=="0.5.5")
+	check("current build",ProjectSettings.get_setting("application/config/version")=="0.5.6")
 	check("release content",DB.table("trails").size()==12 and DB.items.has("pebble") and DB.objects.has("fc_med"))
 
 func t_bootcheck()->void:
@@ -1575,9 +1575,33 @@ func t_stick()->void:
 	var old:=p.yaw
 	p.tick(.04,G.controls()); check("dead zone",is_equal_approx(p.yaw,old))
 	await mouse(at+Vector2.RIGHT*155.)
-	var strafe:=G.controls(); strafe.move=-strafe.face
-	for q in 17: p.tick(.02,strafe)
-	check("backpedal",Vector2(sin(p.yaw),cos(p.yaw)).dot(strafe.move)<-.99)
+	var forward:Vector2=G.controls().face.normalized()
+	var right:=Vector2(-forward.y,forward.x)
+	for binding in [[KEY_W,forward],[KEY_D,right],[KEY_S,-forward],[KEY_A,-right],[KEY_UP,forward],[KEY_RIGHT,right],[KEY_LEFT,-right],[KEY_DOWN,-forward]]:
+		place(114.5,143.5); p.vx=0; p.vz=0
+		key(binding[0]); await frames(2)
+		for q in 20:
+			p.tick(.02,G.controls())
+			if p.moving>.1: assert(Vector2(p.vx,p.vz).normalized().dot(Vector2(sin(p.yaw),cos(p.yaw)))>.99)
+		check("steer "+str(binding[0]),Vector2(p.vx,p.vz).normalized().dot(binding[1])>.995 and Vector2(sin(p.yaw),cos(p.yaw)).dot(binding[1])>.995,[p.vx,p.vz])
+		key(binding[0],false); await frames(2)
+	place(114.5,143.5)
+	key(KEY_W); key(KEY_D); await frames(2)
+	for q in 18: p.tick(.02,G.controls())
+	check("diagonal turn",Vector2(p.vx,p.vz).normalized().dot((forward+right).normalized())>.99 and p.moving<=Player.WALK_SPEED+.01)
+	key(KEY_D,false); await mouse(at+Vector2.LEFT*155.)
+	for q in 18: p.tick(.02,G.controls())
+	check("steer while holding W",Vector2(p.vx,p.vz).normalized().dot(-forward)>.99)
+	key(KEY_W,false); await frames(2)
+	place(114.5,143.5); await mouse(at+Vector2.RIGHT*155.)
+	var strafe:=G.controls(); strafe.move=-forward; strafe.aim=true
+	p.aim_at=Vector3(p.x+forward.x*20,p.y,p.z+forward.y*20)
+	for q in 24: p.tick(.02,strafe)
+	check("aim backpedal",Vector2(sin(p.yaw),cos(p.yaw)).dot(strafe.move)<-.99 and Vector2(p.vx,p.vz).normalized().dot(-forward)>.99)
+	strafe.move=right
+	for q in 20: p.tick(.02,strafe)
+	check("aim sidestep",absf(Vector2(sin(p.yaw),cos(p.yaw)).dot(right))<.12 and Vector2(p.vx,p.vz).normalized().dot(right)>.99)
+	p.aim=false
 	place(114.5,143.5); p.vx=0; p.vz=0; G.paused=false; await frames(9)
 	var z:=G.zeds.spawn(p.x+.96,p.z,0); var hp:float=z.hp
 	await click(G.stage.to_screen(Vector3(p.x+2.,p.y,p.z)),2); G.paused=true
@@ -1608,6 +1632,13 @@ func t_stick()->void:
 	key(KEY_CTRL,false); await frames(3)
 	check("repeated scroll keeps stand",not p.crouch and G.stage.want>18.,G.stage.want)
 	var mix:=G.sfx
+	mix.bird_delay=.1; mix._birds(.15,true)
+	check("bird burst",mix.bird_left>2 and mix.bird_left<5 and not mix.beds.birds_loop[0].stream.loop)
+	for i in 600: mix._birds(.1,true)
+	check("no repeating birds",mix.bird_left==0 and mix.bird_delay>0 and not mix.beds.birds_loop[0].playing)
+	mix.birds_enabled=false; mix.bird_delay=0.; mix._birds(.1,true)
+	check("mute birds",mix.bird_left==0)
+	mix.birds_enabled=true
 	for j in 200: mix._score(.1,0,0,0,0,0)
 	check("calm",mix.score_level==0 and mix.beds.mus_calm[1]>.3)
 	for j in 50: mix._score(.1,1,0,0,0,0)
@@ -1642,7 +1673,7 @@ func t_updates()->void:
 	check("manual still available",not updater.due() and not find_btn(app,tr("Check for updates")).disabled)
 	check("numeric versions",updater.version_number("0.10.1")>updater.version_number("0.9.9") and updater.version_number("../2")<0)
 	check("bad manifest",updater.parse("garbage").is_empty())
-	check("official fallback",updater.payload_urls("0.5.5",true)[1]==updater.payload_urls("0.5.5",false)[0])
+	check("official fallback",updater.payload_urls("0.5.6",true)[1]==updater.payload_urls("0.5.6",false)[0])
 	await shot("menu"); app.menu.settings(); await frames(6); await shot("settings")
 	if arg("network","0")=="1":
 		await updater.check()

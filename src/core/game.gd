@@ -226,10 +226,25 @@ func close()->void:
 	stage=null; player=null; sfx.G=null; sfx.ear=null; sfx.pool.clear(); sfx.loops.clear()
 	for b in sfx.beds: sfx.beds[b][0].stop(); sfx.beds[b][1]=0.0
 # ---- frame --------------------------------------------------------------------------------------------------------
+var walk_forward:=Vector2.ZERO
 func controls()->Dictionary:
 	if ui and ui.typing(): return {"move":Vector2.ZERO,"aim":false,"run":false,"sprint":false,"thr":0.0,"steer":0.0,"brake":false}
-	var v:=Input.get_vector("left","right","up","down"); var b:=Basis(Vector3.UP,stage.yaw); var w:=b*Vector3(v.x,0,v.y)
-	return {"move":Vector2(w.x,w.z),"face":ui.facing_input() if ui else Vector2.INF,"aim":ui.aiming if ui else false,"run":Input.is_action_pressed("run"),"sprint":Input.is_action_pressed("run"),"thr":Input.get_axis("down","up"),"steer":Input.get_axis("right","left"),"brake":Input.is_action_pressed("shove")}
+	var v:=Input.get_vector("left","right","up","down")
+	var face:=Vector2.INF
+	var guided:=not stage.immersive and player.car==null
+	var forward:=Vector2(-sin(stage.yaw),-cos(stage.yaw))
+	if guided:
+		if ui: face=ui.facing_input()
+		# Never use the turning body as the basis for the next frame's turn.
+		if ui and ui.aiming and Vector2(player.aim_at.x-player.x,player.aim_at.z-player.z).length_squared()>.01:
+			walk_forward=Vector2(player.aim_at.x-player.x,player.aim_at.z-player.z).normalized()
+		elif face.is_finite() and not face.is_zero_approx(): walk_forward=face.normalized()
+		elif walk_forward.is_zero_approx(): walk_forward=forward
+		forward=walk_forward
+	else: walk_forward=Vector2.ZERO
+	var right:=Vector2(-forward.y,forward.x)
+	var travel:=right*v.x-forward*v.y
+	return {"move":travel,"face":face,"guided":guided,"aim":ui.aiming if ui else false,"run":Input.is_action_pressed("run"),"sprint":Input.is_action_pressed("run"),"thr":Input.get_axis("down","up"),"steer":Input.get_axis("right","left"),"brake":Input.is_action_pressed("shove")}
 func _process(dt:float)->void:
 	if player==null: return
 	real+=dt; dt=minf(dt,.05)

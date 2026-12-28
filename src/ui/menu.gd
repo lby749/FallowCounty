@@ -473,6 +473,7 @@ func settings()->void:
 	_opt(g,"Pan while aiming",["Off","On"],int(Keys.opt("pan",1)),func(q): Keys.set_opt("pan",q); app.apply_video())
 	_opt(g,"Window",["Windowed","Borderless fullscreen"],int(Keys.opt("full",0)),func(q): Keys.set_opt("full",q); app.apply_video()); _opt(g,"Vertical sync",["Off","On"],int(Keys.opt("vsync",1)),func(q): Keys.set_opt("vsync",q); app.apply_video()); _opt(g,"Shadows",["Off","On"],int(Keys.opt("shadow",1)),func(q): Keys.set_opt("shadow",q); app.apply_video()); _opt(left,"Screen shake",["Off","On"],int(Keys.opt("shake",0)),func(q): Keys.set_opt("shake",q); app.apply_video()); _opt(g,"Interface size",["100%","125%","150%"],app.ui_step(),func(q): Keys.set_opt("ui",q); app.apply_video())
 	_opt(left,"Key hints on screen",["Off","On"],int(Keys.opt("keybar",1)),func(q): Keys.set_opt("keybar",q))
+	_opt(left,"Bird calls",["Off","On"],int(app.sfx.birds_enabled),func(q): app.sfx.birds_enabled=q==1; Keys.set_opt("birds",q==1))
 	_opt(left,"Language",["English","中文"],1 if TranslationServer.get_locale().begins_with("zh") else 0,func(q): app.set_lang(["en","zh"][q]); settings())
 	v.add_child(Kit.hbox([left,g],24)); v.add_child(HSeparator.new())
 	v.add_child(Kit.label(tr("Controls — click, then press a key"),15,Kit.WARN))

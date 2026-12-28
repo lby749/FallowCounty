@@ -41,23 +41,5 @@ out('birds_loop',x.ravel(),2)
 # car horn
 n=int(1.2*SR); t=np.arange(n)/SR; out('horn_0',(np.sign(np.sin(2*np.pi*392*t))*.5+np.sign(np.sin(2*np.pi*494*t))*.5)*np.clip(t/.02,0,1)*np.clip((1.2-t)/.05,0,1))
 out('beep_0',np.sin(2*np.pi*880*t[:int(.12*SR)])*np.exp(-t[:int(.12*SR)]*14))
-# music: seamless additive pads built from integer cycles over the loop length
-def pad(name,notes,sec,trem,br,noise=0):
-    n=int(sec*SR); t=np.arange(n)/SR; y=np.zeros((n,2))
-    for f0,amp,st,ln in notes:
-        for h in range(1,br+1):
-            for ch in(0,1):
-                fr=round(f0*h*(1+(ch-.5)*.0035)*sec)/sec; ph=R.uniform(0,6.28); env=np.exp(-((((t/sec-st+.5)%1)-.5)/ln)**2)
-                y[:,ch]+=amp/h**1.7*np.sin(2*np.pi*fr*t+ph)*env*(1+.25*np.sin(2*np.pi*round(trem*sec*(1+h*.13))/sec*t+ph))
-    if noise: 
-        for ch in(0,1): y[:,ch]+=noise*filt(R.normal(size=n),60,500)*30
-    out(name,y.ravel(),2)
-A2=55.0; s=lambda k:A2*2**(k/12)
-pad('mus_calm',[(s(0),.5,0,.6),(s(12),.5,.05,.13),(s(19),.35,.18,.12),(s(15),.4,.3,.13),(s(22),.3,.42,.12),(s(10),.45,.55,.13),(s(17),.35,.68,.12),(s(24),.25,.8,.1),(s(8),.45,.88,.12),(s(27),.18,.5,.08),(s(31),.12,.25,.07)],48,.12,6)
-pad('mus_dread',[(s(-12),1,.0,.9),(s(-11),.4,.3,.2),(s(-5),.5,.6,.2),(s(1),.3,.8,.15),(s(6),.25,.15,.12),(s(13),.12,.45,.08)],36,.4,9,.02)
-n=int(16*SR); t=np.arange(n)/SR; y=np.zeros(n)
-for k in range(32):
-    d=t-k*.5; e=np.where(d>0,np.exp(-np.maximum(d,0)*9),0); y+=e*np.sin(2*np.pi*(46+40*np.exp(-np.maximum(d,0)*30))*np.maximum(d,0))*(1 if k%4 in(0,3) else .45)
-for f0 in(s(-12),s(-11),s(-6)): y+=.18*np.sign(np.sin(2*np.pi*round(f0*16)/16*t))*(.6+.4*np.sin(2*np.pi*t*2))
-y=filt(y,20,900); out('mus_danger',np.repeat(y,2),2)
+subprocess.run([sys.executable,os.path.join(os.path.dirname(__file__),'score.py'),O],check=True)
 print(len(os.listdir(O)))

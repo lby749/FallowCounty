@@ -228,6 +228,15 @@ func tick(dt:float,ctl:Dictionary)->void:
 		if active!=bow_item: draw_strength=0.; bow_item=active
 		draw_strength=minf(1.,draw_strength+dt*(1.+body.f("bow"))*(1.+level("firearms")*.025)*body.arm_factor()/float(active.g("draw")))
 	if act or queue.size()>0: _run_action(dt); mv=Vector2.ZERO
+	var guiding:bool=ctl.get("guided",false) and mv!=Vector2.ZERO and auto==null and not aim and not act
+	if guiding:
+		if shove>.45 or swing_t>=0:
+			mv=Vector2.ZERO
+		else:
+			var heading:=atan2(mv.x,mv.y)
+			yaw=rotate_toward(yaw,heading,dt*(12.5 if ctl.run else 16.))
+			var alignment:=maxf(0.,cos(angle_difference(yaw,heading)))
+			mv=Vector2(sin(yaw),cos(yaw))*mv.length()*alignment
 	var enc:=load_weight()/cap(); var slow:=clampf(1.0-maxf(0,enc-1.0)*.7,.25,1.0)*body.leg_factor()*(1.0-body.pain()*.0025)*(1.0-maxf(0,body.sick-40)*.004)
 	var run:bool=ctl.run and not aim and not tired and enc<1.6; var spr:bool=run and ctl.sprint and not aim and body.stamina>18 and enc<1.15 and auto==null
 	if mv!=Vector2.ZERO: sp=1.82 if crouch and not spr else (2.16 if aim else (SPRINT_SPEED+level("fitness")*.08 if spr else (RUN_SPEED+level("fitness")*.06 if run else WALK_SPEED)))
@@ -241,6 +250,10 @@ func tick(dt:float,ctl:Dictionary)->void:
 	sp*=slow*(.75 if body.stamina<25 else 1.0)
 	if swing_t>=0 or shove>0: sp*=.35
 	var tv:=mv.limit_length()*sp; var k:=1.0-exp(-dt*(18.0 if tv!=Vector2.ZERO else 24.0)); vx=lerpf(vx,tv.x,k); vz=lerpf(vz,tv.y,k)
+	if guiding:
+		var facing:=Vector2(sin(yaw),cos(yaw))
+		var along:=maxf(0.,Vector2(vx,vz).dot(facing))
+		vx=facing.x*along; vz=facing.y*along
 	var spd:=Vector2(vx,vz).length()
 	if spd>.05:
 		if mv!=Vector2.ZERO: G.pass_door(x,z,l,mv)
@@ -259,6 +272,7 @@ func tick(dt:float,ctl:Dictionary)->void:
 	if shove>.45: pass
 	elif G.stage.immersive and not act: yaw=G.stage.yaw+PI
 	elif aim or swing_t>=0: yaw=lerp_angle(yaw,atan2(aim_at.x-x,aim_at.z-z),1.0-exp(-dt*16))
+	elif guiding: pass
 	elif face.is_finite() and not act and not auto and not resting:
 		if face!=Vector2.ZERO: yaw=lerp_angle(yaw,atan2(face.x,face.y),1.-exp(-dt*(8.+16.*face.length())))
 	elif spd>.2 and not act: yaw=lerp_angle(yaw,atan2(vx,vz),1.0-exp(-dt*17))

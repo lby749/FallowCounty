@@ -11,7 +11,9 @@ func facing_input()->Vector2:
 	var hovered:=get_viewport().gui_get_hovered_control()
 	if (hovered and hovered!=self) or not Rect2(Vector2.ZERO,size).has_point(pointer): return Vector2.INF
 	var p:=G.player
-	var stick:=pointer-G.stage.to_screen(Vector3(p.x,p.y,p.z))
+	# Origin stays fixed while the follow camera catches up to a moving player.
+	var anchor:=Vector3(p.x,p.y,p.z) if aiming else G.stage.target
+	var stick:=pointer-G.stage.to_screen(anchor)
 	if stick.length()<clampf(size.y*.027,14.,32.): return Vector2.ZERO
 	# Project using the camera's horizontal axes, independent of ground slope.
 	var right:=G.stage.cam.basis.x

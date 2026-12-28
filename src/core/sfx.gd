@@ -14,14 +14,37 @@ var score_level:=0
 var danger_tail:=0.
 var tense_tail:=0.
 var impact_time:=-99.
+var bird_delay:=32.
+var bird_left:=0.
+var wildlife:=RandomNumberGenerator.new()
+var birds_enabled:=true
+func _process(dt:float)->void:
+	if G==null and beds.has("mus_calm"): bed("mus_calm",.37,dt*1.35)
+func _birds(dt:float,allowed:bool)->void:
+	if not allowed or not birds_enabled:
+		bird_left=0.; bird_delay=maxf(20.,bird_delay)
+	elif bird_left>0.:
+		bird_left=maxf(0.,bird_left-dt)
+	else:
+		bird_delay-=dt
+		if bird_delay<=0.:
+			bird_left=wildlife.randf_range(2.6,4.4)
+			bird_delay=wildlife.randf_range(65.,145.)
+			var song:AudioStreamPlayer=beds.birds_loop[0]
+			song.pitch_scale=wildlife.randf_range(.87,1.04)
+			song.volume_db=-60.
+			song.play(wildlife.randf_range(.1,7.8))
+	bed("birds_loop",.052 if bird_left>0 else 0.,dt*3.)
+
 
 func _ready()->void:
+	birds_enabled=bool(Keys.opt("birds",true))
 	for b in ["Sfx","Amb","Music"]: if AudioServer.get_bus_index(b)<0: AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count-1,b)
 	for f in DirAccess.get_files_at("res://assets/sfx"):
 		if not (f.ends_with(".ogg") or f.ends_with(".ogg.import")): continue
 		var n:=f.replace(".import","").get_basename(); var s=load("res://assets/sfx/"+n+".ogg")
 		if s==null: continue
-		if n.ends_with("_loop") or n.begins_with("mus_"): s.loop=true
+		if n.ends_with("_loop") or n.begins_with("mus_"): s.loop=n!="birds_loop"
 		var k:=n if n.ends_with("_loop") or n.begins_with("mus_") or n=="siren" else n.rsplit("_",true,1)[0]
 		if not bank.has(k): bank[k]=[]
 		if not s in bank[k]: bank[k].append(s)
@@ -32,6 +55,7 @@ func attach(root:Node)->void:
 	for p in pool: if is_instance_valid(p): p.queue_free()
 	pool.clear(); loops.clear()
 	score_level=0; danger_tail=0.; tense_tail=0.; impact_time=-99.
+	bird_left=0.; bird_delay=wildlife.randf_range(30.,58.)
 	for q in 30: var p:=AudioStreamPlayer3D.new(); p.bus="Sfx"; p.unit_size=7; p.max_distance=75; p.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE; p.max_db=0; root.add_child(p); pool.append(p)
 	ear=AudioListener3D.new(); root.add_child(ear); ear.make_current()
 func apply()->void:
@@ -70,14 +94,15 @@ func _score(dt:float,nearby:float,close:int,chasing:int,night:float,hurt:float)-
 	tense_tail=11. if danger or tense else maxf(0.,tense_tail-dt)
 	score_level=2 if danger_tail>0 else (1 if tense_tail>0 else 0)
 	var blend:=dt*(1.65 if score_level==2 else (.72 if score_level==1 else .43))
-	bed("mus_calm",.32 if score_level==0 else 0.,blend)
-	bed("mus_dread",.27 if score_level==1 else 0.,blend)
-	bed("mus_danger",.34 if score_level==2 else 0.,blend)
+	bed("mus_calm",.41 if score_level==0 else 0.,blend)
+	bed("mus_dread",.34 if score_level==1 else 0.,blend)
+	bed("mus_danger",.43 if score_level==2 else 0.,blend)
 func tick(dt:float)->void:
 	if G==null or ear==null: return
 	var p=G.player; var s=G.sim; ear.position=Vector3(p.x,p.y+1.5,p.z); ear.rotation=Vector3(0,G.stage.yaw,0); var inn=G.indoors; var nt=G.night
 	bed("rain_loop",(s.gr*.55 if s.temp>=1 else 0.0)*(.35 if inn else 1.0),dt); bed("rain_in_loop",s.gr*.6 if inn and s.temp>=1 else 0.0,dt); bed("wind_loop",.10+s.gw*.35*(.4 if inn else 1.0),dt)
-	bed("crickets_loop",(.28 if nt>.6 and s.season() in [0,1] and s.gr<.2 else 0.0)*(.35 if inn else 1.0),dt); bed("birds_loop",(.22 if nt<.3 and s.season()<3 and s.gr<.2 and s.day()<900 else 0.0)*(.35 if inn else 1.0),dt)
+	bed("crickets_loop",(.16 if nt>.6 and s.season() in [0,1] and s.gr<.2 else 0.0)*(.35 if inn else 1.0),dt)
+	_birds(dt,not inn and not G.sleeping and nt<.3 and s.season()<3 and s.gr<.2 and score_level==0 and G.threat==0 and G.zeds.pursuers==0)
 	bed("heart_loop",clampf((p.body.panic-45)*.007,0,.32),dt)
 	_score(dt,G.threat,G.threat_close,G.zeds.pursuers,nt,G.hurt_flash)
 	bed("static_loop",G.static_v*.18,dt*4)
