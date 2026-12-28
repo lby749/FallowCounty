@@ -73,7 +73,12 @@ func obj(o:WObj)->Array:
 			else: L.append(a(tr("Light it"),act(o,"Lighting",3,_light.bind(o),{"snd":"cloth"}),float(s.get("fuel",0))>0 and p.tool("fire")!=null,tr("Needs fuel and a lighter or matches")))
 		L.append(a(tr("Cook..."),near(o,func(): G.ui.open("craft","Cooking"))))
 	if o.has("bench"): L.append(a(tr("Craft here..."),near(o,func(): G.ui.open("craft",""))))
-	if o.has("sleep"): L.append(a(tr("Sleep"),near(o,func(): G.sleep(o)),p.body.fatigue>18 or p.body.hp<75,tr("Not tired"))); 
+	if o.has("sleep"):
+		var can_bind:bool=o.def!="sofa" and (G.online() or int(G.cfg.permadeath)==0)
+		L.append(a(tr("Sleep and set respawn" if can_bind else "Sleep"),near(o,func(): G.sleep(o)),p.body.fatigue>18 or p.body.hp<75,tr("Not tired")))
+		if can_bind:
+			var chosen:bool=G.rest_site()==o
+			L.append(a(tr("Clear respawn point" if chosen else "Set respawn point"),near(o,func(): G.set_rest(null if chosen else o))))
 	if o.has("sit") or o.has("sleep"): L.append(a(tr("Rest"),near(o,func(): p.resting=o)))
 	if o.has("gen"): _gen(o,L)
 	if o.has("bank"):

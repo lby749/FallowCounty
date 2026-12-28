@@ -62,7 +62,7 @@ func _terrain()->void:
 func mount(b:VBoxContainer)->void:
 	var t:=G.trails
 	if base==null: _terrain()
-	selection=t.current(); tab=3 if selection.begins_with("zone/") else (1 if selection.begins_with("@") else (2 if selection in ["start","home","waypoint","vehicle","supply"] else 0))
+	selection=t.current(); tab=3 if selection.begins_with("zone/") else (1 if selection.begins_with("@") else (2 if selection in ["rest","start","home","waypoint","vehicle","supply"] else 0))
 	if selection.begins_with("fm/"): tab=4
 	if selection.begins_with("camp/"): tab=2
 	var p:=Vector2(G.player.x,G.player.z)
@@ -141,7 +141,7 @@ func rebuild()->void:
 		for index in G.gen.regions().size(): rows.append("zone/"+str(index))
 	else:
 		rows.append_array(t.camps.keys())
-		for k in ["home","start","vehicle","waypoint","supply"]:
+		for k in ["rest","home","start","vehicle","waypoint","supply"]:
 			if t.target(k).is_finite(): rows.append(k)
 	var visited:=int(p.stats.get("finds",0))
 	var header:=tr("Visited %d · Searched %d/%d")%[p.explored.size(),visited,t.cases.size()]
@@ -212,6 +212,7 @@ func rebuild()->void:
 			detail.add_child(_wrap(tr("Residents %d · Aid %d/3")%[residents.size(),tent.st.relief],Kit.GOOD))
 			detail.add_child(_wrap(tr("Trade with the residents or rest at a tent. Bring supplies to the camp."),Kit.INK))
 			detail.add_child(_wrap(G.inter.request_text(tent),Kit.WARN))
+		elif show=="rest": detail.add_child(_wrap(tr("Your personal respawn point. Sleep in another bed to move it."),Kit.INK))
 		elif show=="supply": detail.add_child(_wrap(tr("Likely source. Contents vary."),Kit.DIM))
 		else: detail.add_child(_wrap(tr({"vehicle":"Last known parking spot. Use the matching key, then start the engine.","start":"Return to your starting neighborhood.","home":"Return to your settlement board.","waypoint":"Use the map to move this waypoint."}[show]),Kit.DIM))
 	else:
@@ -343,9 +344,6 @@ func draw()->void:
 		if Rect2(Vector2.ZERO,c.size).has_point(s):
 			_caption(tr(str(m[2])),s+Vector2(6,-10),Kit.INK,BLUE)
 	for n in G.npcs.members(): c.draw_circle(point(Vector2(n.x,n.z)),3,GREEN)
-	if G.online():
-		for n in G.net.mates.values():
-			if n.ready: c.draw_circle(point(Vector2(n.x,n.z)),5,Color("345eab"))
 	if ui.dbg:
 		for i in G.zeds.pop.size():
 			var density:=G.zeds.pop[i]
@@ -369,6 +367,23 @@ func draw()->void:
 	if end.is_finite() and not selection in rows: c.draw_circle(end,7,COPPER)
 	if end.is_finite() and Rect2(Vector2.ZERO,c.size).has_point(end):
 		_caption(t.title(selection),end+Vector2(16,-31),Kit.INK,COPPER,13)
+	if G.online():
+		var labels:=[Rect2(here-Vector2(11,11),Vector2(22,22))]
+		for n in G.net.mates.values():
+			if not n.ready: continue
+			var spot:=point(Vector2(n.x,n.z))
+			if not Rect2(Vector2.ZERO,c.size).has_point(spot): continue
+			var tag:=str(n.name).replace("\n"," ").replace("\r"," ").left(24)+(" · "+tr("Host") if n.slot==0 else "")+(" · %dF"%(n.l+1) if n.l!=p.l else "")
+			var width:=f.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+12.
+			var box:=Rect2()
+			for offset in [0,-1,1,-2,2,-3,3,-4,4]:
+				var pos:=spot+Vector2(15 if spot.x+width+18<c.size.x else -width-15,offset*23.-10.)
+				box=Rect2(pos.clamp(Vector2(4,4),c.size-Vector2(width+4,25)),Vector2(width,20))
+				if not labels.any(func(other): return other.intersects(box)): break
+			labels.append(box)
+			c.draw_line(spot,box.get_center(),Color("225568"),1.6,true)
+			c.draw_circle(spot,6.,Kit.INK); c.draw_circle(spot,4.5,Color("2175ac"))
+			_caption(tag,box.position,Kit.INK,Color("174259"),12)
 	var dir:=Vector2(sin(p.yaw),cos(p.yaw)); var side_:Vector2=dir.orthogonal()
 	c.draw_circle(here,10,Kit.INK,true,-1,true)
 	c.draw_colored_polygon([here+dir*10,here+side_*6-dir*6,here-dir*3,here-side_*6-dir*6],Color("195567"))

@@ -270,6 +270,8 @@ func t_wshost()->void:
 		G.sim.type="storm"; G.sim.temp=-17.; app.ui.hud_t=0.; await frames(6)
 		check("weather separate",label.get_global_rect().end.x<=app.ui.weather.get_global_rect().position.x and app.ui.weather.get_global_rect().end.x<=app.ui.size.x)
 		await shot("host_cold")
+		check("spawn by host",Vector2(G.player.x-mate().x,G.player.z-mate().z).length()<5 and mate().l==G.player.l,[G.player.x,G.player.z,mate().x,mate().z])
+		app.ui.open("map"); app.ui.chart._centre(); await frames(12); await shot("teammates"); app.ui.shut(app.ui.wins.map)
 		go("confirmed"); await get_tree().create_timer(1.4).timeout
 	N.stop()
 func t_wsjoin()->void:
@@ -299,3 +301,33 @@ func t_remoteui()->void:
 	check("network status",status!="",status)
 	check("link parser",Net.Invite.endpoint("wss://example.test.ts.net:8443#00112233445566778899aabbccddeeff")!="")
 	check("no public exposure",not app.net.funnel.active())
+
+func t_beds()->void:
+	TranslationServer.set_locale("zh")
+	await start({"world":0,"npcs":0,"weather":0.,"zpop":0.})
+	G.paused=true
+	var p:=G.player; var bed:=obj("bed_single")
+	check("sleep site",bed!=null and _beside(bed))
+	if not bed: return
+	var id:=bed.id
+	G.threat=0; p.body.fatigue=60; G.sleep(bed)
+	check("sleep registers",G.sleeping and G.rest_site()==bed and p.known.rest_site==bed.id)
+	G.wake("",""); await frames(8)
+	app.ui.open("map"); app.ui.chart._switch(2); await frames(6)
+	check("map entry",app.ui.chart.rows.has("rest"))
+	await shot("bed_map"); app.ui.shut(app.ui.wins.map)
+	check("save bed",G.save_game("bedtrial"))
+	await app.load_game("bedtrial"); G=app.game; G.paused=true; p=G.player; bed=G.g.objs[id]
+	check("load bed",G.rest_site()==bed)
+	place(114.5,143.5)
+	G.die(); await frames(5)
+	check("single player respawn",find_btn(app,tr("Respawn at bed"))!=null)
+	app.ui._again(); await frames(6)
+	check("respawn at bed",not G.over and G.player.can_touch(bed,3.3) and G.rest_site()==bed and G.nav.star.has_point(Grid.ci(int(G.player.x),int(G.player.z),G.player.l)),[G.player.x,G.player.z])
+	G.g.remove_obj(bed)
+	check("removed bed invalid",G.rest_site()==null)
+	G.respawn(Net.sheet(G.player)); check("fallback walkable",G.nav.star.has_point(Grid.ci(int(G.player.x),int(G.player.z),0)))
+	G.cfg.permadeath=1
+	var tent:=obj("tent")
+	if tent and _beside(tent): G.set_rest(tent)
+	check("permadeath respected",not G.player.known.has("rest_site"))

@@ -864,9 +864,42 @@ func _crafted(r:PackedStringArray)->void:
 		say(tr("Completed · %s")%tr(r[1]),"good")
 		workshop.pin("arrows" if r[0] in ["shortbow","longbow"] and player.count("arrow")+player.count("broadhead")==0 else "")
 # ---- sleep, death ---------------------------------------------------------------------------------------------------------------
+func rest_site()->WObj:
+	var id:=int(player.known.get("rest_site",0))
+	var site:WObj=g.objs.get(id)
+	if not site or not site.has("sleep") or site.def=="sofa": return null
+	return site
+func set_rest(site:WObj)->void:
+	if int(cfg.permadeath)==1 and not online(): return
+	if site and (not player.can_touch(site) or not site.has("sleep") or site.def=="sofa"): return
+	if site: player.known.rest_site=site.id
+	else:
+		player.known.erase("rest_site")
+		if trails.current()=="rest": trails.pin("")
+	trails.version+=1; ui_dirty=true
+	say(tr("Respawn point set · %s")%tr(site.title()) if site else tr("Respawn point cleared"),"good")
+	if client(): net.save_me()
+func safe_spot(origin:Vector2,level:int,radius:int,joining:=false)->Vector2:
+	nav.flush()
+	var best:=Vector2.INF; var score:=INF
+	for y0 in range(int(origin.y)-radius,int(origin.y)+radius+1):
+		for x0 in range(int(origin.x)-radius,int(origin.x)+radius+1):
+			if not Grid.inside(x0,y0): continue
+			var i:=Grid.ci(x0,y0,level); var v:=Vector2(x0+.5,y0+.5)
+			if not nav.star.has_point(i) or g.stair[i] or nav.star.get_point_connections(i).is_empty(): continue
+			if not g.reach(origin.x,origin.y,v.x,v.y,level): continue
+			var distance:=v.distance_to(origin)
+			if joining and distance<.85: continue
+			if zeds.L.any(func(z): return z.l==level and v.distance_squared_to(Vector2(z.x,z.z))<6.25): continue
+			if npcs.L.any(func(n): return n.l==level and v.distance_squared_to(Vector2(n.x,n.z))<.64): continue
+			if online() and net.mates.values().any(func(n): return n.l==level and v.distance_squared_to(Vector2(n.x,n.z))<.81): continue
+			var weight:=absf(distance-1.5)
+			if weight<score: score=weight; best=v
+	return best
 func sleep(o)->void:
 	if threat>0: say(tr("Not with them this close."),"warn"); return
 	if player.body.pain()>65: say(tr("You are in too much pain to sleep."),"warn"); return
+	if o is WObj and o.def!="sofa" and player.can_touch(o): set_rest(o)
 	sleeping=true; sleep_obj=o; player.body.asleep=true; player.cancel(); _st=0; if ui: ui.sleep_fade(true)
 func _sleep_tick(dt:float)->void:
 	_st+=dt*(75.0); var p:=player
@@ -892,7 +925,7 @@ func wake(t:String,k:String)->void:
 func die()->void:
 	over=true; player.dead=true; sleeping=false; player.hum.play("death"); player.hum.stop_act(); sim.note("player died: "+player.body.cause)
 	if int(cfg.permadeath)==1 and not online(): _retire_world()
-	if online():
+	if online() or (int(cfg.permadeath)==0 and player.known.has("rest_site")):
 		_drop_all()
 		if client(): net.send(1,["me",null])
 	if player.body.infected and client(): net.send(1,["turn",player.x,player.z,player.l])
@@ -928,10 +961,22 @@ func _drop_all()->void:
 	for i in b.items: if i.box and i.cat()=="bag": i.box.holder=i
 	zeds.corpses.append({"x":p.x,"z":p.z,"l":p.l,"yaw":p.yaw,"kind":randi()%11,"sd":randi()%900,"t":0.0,"box":b,"day":time,"blood":.7,"open":true}); p.inv=ItemBox.new("inv",50.0); p.eq={}
 func respawn(ch:Dictionary)->void:
-	var o:=player
-	var destination:=Vector2(home.x+.5,home.y+.5) if home else Vector2(o.x+randf_range(-30,30),o.z+randf_range(-30,30))
-	var f:=arrival(destination,Vector2(o.x,o.z))
-	fresh_player(); make_char(ch); player.x=f.x; player.z=f.y; player.l=0; player.stats.born=time; player.y=g.ground_y(f.x,f.y,0); over=false; player.dress(); stage.target=Vector3(f.x,0,f.y); player.hum.visible=true; player.hum.play("stand"); trails.bind_player(); ui_dirty=true
+	if int(cfg.permadeath)==1 and not online(): return
+	var o:=player; var site:=rest_site()
+	var f:=Vector2.INF; var level:=0
+	if site:
+		var point:=site.pos()
+		f=safe_spot(Vector2(point.x,point.z),site.l,2)
+		if f.is_finite(): level=site.l
+	if not f.is_finite():
+		if o.known.has("rest_site"): say(tr("Bed unavailable. Using a fallback spawn."),"warn")
+		var destination:=Vector2(home.x+.5,home.y+.5) if home else Vector2(o.x+randf_range(-30,30),o.z+randf_range(-30,30))
+		f=arrival(destination,Vector2(o.x,o.z))
+	fresh_player(); make_char(ch); player.x=f.x; player.z=f.y; player.l=level
+	if site: player.known.rest_site=site.id
+	player.stats.born=time; player.y=g.ground_y(f.x,f.y,level); over=false; player.dress()
+	stage.target=Vector3(f.x,player.y,f.y); player.hum.visible=true; player.hum.play("stand"); trails.bind_player(); ui_dirty=true
+	if client(): net.save_me()
 func fresh_player()->void: # same body in the scene, new person
 	var o:=player
 	for arrow in o.flights:

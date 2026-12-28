@@ -258,6 +258,7 @@ func title(key:String)->String:
 	if key=="vehicle" and keyed_car!=null: return tr(keyed_car.d().name)+" #"+str(keyed_car.id)
 	if key=="home": return tr("Your Shelter")
 	if key=="start": return tr("Starting point")
+	if key=="rest": return tr("Respawn point")
 	if key=="waypoint": return tr("Waypoint")
 	var story:=_story()
 	if story and key=="porch": return tr(story[0])+tr(" · Lost letter")
@@ -272,6 +273,10 @@ func target(key:String)->Vector2:
 		var index:=int(key.get_slice("/",1))
 		return G.gen.district_point(index) if index>=0 and index<G.gen.regions().size() else Vector2.INF
 	if key=="vehicle": return G.player.known.get("parked",Vector2.INF)
+	if key=="rest":
+		var bed:=G.rest_site()
+		if not bed: return Vector2.INF
+		return Vector2(bed.pos().x,bed.pos().z)
 	if key=="waypoint":
 		return G.player.known.get("waypoint",Vector2.INF)
 	if key=="start":

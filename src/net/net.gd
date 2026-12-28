@@ -372,9 +372,13 @@ func _hello(from:int,m:Array)->void:
 	elif n==me or mates.values().any(func(q): return q.name==n or q.save_key==key):
 		send(from,["no",tr("Someone in the room already uses that name. Pick another.")]); return
 	var s:=1; while mates.has(s): s+=1
-	_msg(tr("%s is joining...")%n); var q:=_add([s,n,from]); q.save_key=key; q.ready=false; quiet=false; _scan_all(); quiet=true; var d:=G.pack(); d.erase("guests"); d.in_car=0; d.zeds.z=[]; d.player.known=d.player.known.duplicate(true); d.player.known.erase("notes")
-	var f:=G.arrival(Vector2(G.player.x+1.5,G.player.z+1.5),Vector2(G.player.x,G.player.z)); q.x=f.x; q.z=f.y
-	send(from,["world",s,d,G.guests.get(key),[_who(null)]+mates.values().filter(func(e): return e!=q).map(_who),[f.x,f.y],n])
+	_msg(tr("%s is joining...")%n); var q:=_add([s,n,from]); q.save_key=key; q.ready=false; quiet=false; _scan_all(); quiet=true; var d:=G.pack(); d.erase("guests"); d.in_car=0; d.zeds.z=[]; d.player.known=d.player.known.duplicate(true); d.player.known.erase("notes"); d.player.known.erase("rest_site")
+	var host_pos:=Vector2(G.player.x,G.player.z)
+	var floor_id:=G.player.l
+	var f:=G.safe_spot(host_pos,floor_id,4,true)
+	if not f.is_finite(): f=G.arrival(host_pos,host_pos); floor_id=0
+	q.x=f.x; q.z=f.y; q.l=floor_id
+	send(from,["world",s,d,G.guests.get(key),[_who(null)]+mates.values().filter(func(e): return e!=q).map(_who),[f.x,f.y,floor_id],n])
 func _who(m)->Array: return [0,me,1] if m==null else [m.slot,m.name,m.id]
 func _add(e:Array)->Mate:
 	if mates.has(int(e[0])): return mates[int(e[0])]

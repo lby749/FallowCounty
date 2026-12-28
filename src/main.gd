@@ -143,7 +143,7 @@ func join_world(m:Array,generation:int)->void: # the host sent the world
 	if net.epoch!=generation or net.state!="loading": loading=false; l.queue_free(); return
 	game.fresh_player(); var p:=game.player
 	if m[3] is Dictionary: p.load_from(m[3]); p.pname=net.me
-	else: game.make_char(net.my_ch); p.stats.born=game.time; p.x=m[5][0]; p.z=m[5][1]; p.l=0
+	else: game.make_char(net.my_ch); p.stats.born=game.time; p.x=m[5][0]; p.z=m[5][1]; p.l=clampi(int(m[5][2]),0,Grid.LV-1) if m[5].size()>2 else 0
 	game.net=net; net.G=game; p.dress(); game._begin(); apply_video(); await _settle(); l.queue_free()
 	if net.epoch==generation and net.state=="loading" and game: net.joined(game,who)
 func start_game(p:String,cfg:Dictionary,ch:Dictionary)->void:

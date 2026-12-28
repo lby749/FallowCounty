@@ -1045,11 +1045,12 @@ func death()->void:
 	var best:=Player.SKILLS.duplicate(); best.sort_custom(func(a,b): return p.level(a)>p.level(b)); v.add_child(Kit.label(tr("Best skills: %s")%", ".join(best.slice(0,3).map(func(k): return "%s %d"%[tr(k.capitalize()),p.level(k)])),13)); v.add_child(Kit.label(tr("Milestones"),13,Color("c8bfa0")))
 	for a in p.ach: v.add_child(Kit.label("• "+tr(a),12,Kit.GOOD))
 	if p.ach.is_empty(): v.add_child(Kit.label(tr("None this time."),12,Kit.DIM))
-	if G.online(): v.add_child(Kit.button(tr("Carry on as someone new"),_again))
+	if G.online() or (int(G.cfg.permadeath)==0 and p.known.has("rest_site")):
+		v.add_child(Kit.button(tr("Respawn at bed") if G.rest_site() else tr("Carry on as someone new"),_again))
 	v.add_child(Kit.button(tr("Back to menu"),func(): app.to_menu())); over.add_child(v); over.modulate.a=0; add_child(over); var t2:=create_tween(); t2.tween_interval(3.6); t2.tween_property(over,"modulate:a",1.0,1.2)
 func _again()->void:
 	if over: over.queue_free(); over=null
-	var tw:=create_tween(); tw.tween_property(black,"color:a",0.0,1.0); G.respawn(G.net.my_ch)
+	var tw:=create_tween(); tw.tween_property(black,"color:a",0.0,1.0); G.respawn(G.net.my_ch if G.online() and not G.net.my_ch.is_empty() else Net.sheet(G.player))
 # ---- developer tools -----------------------------------------------------------------------------------------------------------
 var console
 func _debug(b:VBoxContainer)->void:

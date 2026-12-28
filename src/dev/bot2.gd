@@ -592,7 +592,7 @@ func _walkout(seed_:int,alive:=false)->void:
 func t_profile()->void:
 	var outside:=not OS.get_user_data_dir().replace("\\","/").ends_with("/FallowCounty")
 	check("test profile separated from personal saves",outside)
-	check("current build",ProjectSettings.get_setting("application/config/version")=="0.5.7")
+	check("current build",ProjectSettings.get_setting("application/config/version")=="0.5.8")
 	check("release content",DB.table("trails").size()==12 and DB.items.has("pebble") and DB.objects.has("fc_med"))
 
 func t_bootcheck()->void:
@@ -1694,7 +1694,7 @@ func t_updates()->void:
 	check("manual still available",not updater.due() and not find_btn(app,tr("Check for updates")).disabled)
 	check("numeric versions",updater.version_number("0.10.1")>updater.version_number("0.9.9") and updater.version_number("../2")<0)
 	check("bad manifest",updater.parse("garbage").is_empty())
-	check("official fallback",updater.payload_urls("0.5.7",true)[1]==updater.payload_urls("0.5.7",false)[0])
+	check("official fallback",updater.payload_urls("0.5.8",true)[1]==updater.payload_urls("0.5.8",false)[0])
 	await shot("menu"); app.menu.settings(); await frames(6); await shot("settings")
 	if arg("network","0")=="1":
 		await updater.check()
